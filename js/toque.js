@@ -84,20 +84,20 @@
   };
 
   // ---------- o que muda nos botões a cada instante ----------
-  let vArma = '', vMag = '';
+  let vArma = '', vMag = '', vCura = '';
   UI.passoToque = function () {
     const h = J.heroi, s = J.save; if (!h) return;
     const q = (a) => document.querySelector('#botoes [data-a=' + a + ']');
     const ka = s.arma; if (ka !== vArma) { vArma = ka; for (const a of ['golpe', 'golpe2']) { const b = q(a); if (!b) continue; const i = b.querySelector('.bi'); i.innerHTML = ''; i.append(s.arma === 'punho' ? UI.ico('punho') : UI.item(s.arma, 48)); } }
     const km = s.magias[0] + '|' + s.magia2; if (km !== vMag) { vMag = km; for (const [a, m] of [['magia1', s.magias[0]], ['magia2', s.magia2]]) { const b = q(a); if (!b) continue; b.hidden = !m; if (m) { const i = b.querySelector('.bi'); i.innerHTML = ''; i.append(UI.ico(m)); b.style.setProperty('--cor', C.MAGIAS[m].cor); } } }
     for (const [a, m] of [['magia1', s.magias[0]], ['magia2', s.magia2]]) { const b = q(a); if (!b || !m) continue; const M = C.MAGIAS[m]; b.style.setProperty('--c', Math.min(1, (h.espera[m] || 0) / M.espera).toFixed(2)); b.classList.toggle('falta', h.sina < M.custo); }
-    const cm = ['curativo', 'erva', 'seca', 'peixe', 'carne', 'fruta'].reduce((t, m) => t + (s.inv[m] || 0), 0), bc = q('come'); if (bc) { bc.querySelector('em').textContent = cm; bc.classList.toggle('falta', !cm); bc.classList.toggle('urge', cm > 0 && (h.hp < h.ficha.vida * 0.35 || s.fome < 18)); }
+    const cm = J.qtdCura(), bc = q('come'); if (bc) { bc.querySelector('em').textContent = cm; const pc = J.proximaCura() || ''; if (pc !== vCura) { vCura = pc; const i = bc.querySelector('.bi'); i.innerHTML = ''; i.append(pc && D.temIcone(pc) ? UI.item(pc, 40) : UI.ico('comer')); } bc.classList.toggle('falta', !cm); bc.classList.toggle('urge', cm > 0 && (h.hp < h.ficha.vida * 0.35 || s.fome < 18)); }
     const bt = q('tocha'); if (bt) { bt.hidden = !(s.tocha > 0 || s.inv.tocha > 0); bt.classList.toggle('acesa', !!s.tochaAcesa); }
     for (const a of ['rola', 'forte', 'golpe', 'golpe2']) { const b = q(a); if (b) b.classList.toggle('falta', h.vigor <= 0); }
     const bf = q('forte'); if (bf) { bf.style.setProperty('--c', h.estado === 'carga' ? (1 - Math.min(1, h.carga / 0.9)).toFixed(2) : 0); bf.classList.toggle('cheio', h.estado === 'carga' && h.cheia); }
     const bg = q('golpe2'); if (bg) bg.hidden = !UI.pref.golpeE;
   };
-  UI.zeraToque = () => { vArma = vMag = ''; };
+  UI.zeraToque = () => { vArma = vMag = vCura = ''; };
 
   // ---------- cartões das armas ----------
   let chave = '';

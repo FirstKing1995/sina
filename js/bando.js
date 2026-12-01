@@ -42,7 +42,7 @@
   };
   function veAlvo(e, a) {
     if (!a) return false;
-    const v = e.T.visao * (1 - 0.42 * J.cl('neblina') - 0.15 * J.cl('chuva', 'tempestade')) * (1 + noite() * 0.25) * (J.save.tochaAcesa && (e.T.esp === 'zumbi' || e.T.esp === 'goblin') ? 1.3 : 1) * (J.save.roupa === 'folhas' && e.estado === 'vaga' && !noite() ? 0.68 : 1) * (e.raid ? 6 : 1);
+    const v = e.T.visao * (1 - 0.42 * J.cl('neblina') - 0.15 * J.cl('chuva', 'tempestade')) * (1 + noite() * 0.25) * (J.save.tochaAcesa && (e.T.esp === 'zumbi' || e.T.esp === 'goblin') ? 1.3 : 1) * ((J.save.roupa === 'folhas' || J.save.roupa === 'peles') && e.estado === 'vaga' && !noite() ? (J.save.roupa === 'peles' ? 0.8 : 0.68) : 1) * (e.raid ? 6 : 1);
     return Math.abs(a.x - e.x) < v && Math.abs(a.y - e.y) < (e.raid ? 400 : 130);
   }
   function chaoAFrente(e, d) {
@@ -259,7 +259,7 @@
           if (e.t > tp.golpe * 0.2 && e.t < tp.golpe + 0.12) {
             for (const q of alvos()) if (!e.acertou.has(q) && cruza(box, caixa(q))) {
               e.acertou.add(q);
-              const d = tp.dano * (fase2 ? 1.15 : 1) * (tp.chefe ? 1.1 : J.dureza() * (0.9 + m01 * 0.8)) * (1 + noite() * 0.1) * J.nv().dano;
+              const d = tp.dano * (e.forca || 1) * (fase2 ? 1.15 : 1) * (tp.chefe ? 1.1 : J.dureza() * (0.9 + m01 * 0.8)) * (1 + noite() * 0.1) * J.nv().dano;
               if (J.fereAlvo(q, d, e, { veneno: tp.veneno, forte: tp.chefe || tp.bruto }) && q === h) acertouHeroi(e);
             }
             if (e.barra && !e.acertou.has(e.barra) && Math.abs(e.barra.x - e.x) < tp.alcance + 24) { e.acertou.add(e.barra); J.feriObra(e.barra.o, tp.dano * J.dureza(), e); }

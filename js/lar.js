@@ -71,6 +71,7 @@
   }
   function amanhece() {
     const s = J.save, L = s.lar;
+    if (s.nasceu != null && J.crianca() <= 1 && s.dia - s.nasceu <= 8) { J.recalcular(); const h = J.heroi; if (h) K.texto(h.x, h.y - 80, J.crianca() < 1 ? s.nome + ' cresceu um pouco' : s.nome + ' agora é adulto', '#8fe0c8', true); }
     if (L && L.horta) { L.horta.fruta = Math.min(8, (L.horta.fruta || 0) + 2); L.horta.erva = Math.min(4, (L.horta.erva || 0) + 1); }
     const traz = (m, n) => { L.trouxe = L.trouxe || {}; L.trouxe[m] = (L.trouxe[m] || 0) + n; };
     for (const p of s.prole || []) { const id = s.dia - p.dia; if (id >= 3 && L) { if ((p.tarefa || 'juntar') === 'juntar') for (let i = 0; i < 2; i++) traz(um(['galho', 'fruta', 'fibra', 'pedra', 'folha']), 1); if (p.tarefa === 'treinar') p.treino = (p.treino || 0) + 1; } if (id === 5) avisa('cresceu', p); }
@@ -393,9 +394,9 @@
 
   // ---------- filhos ----------
   J.nasceFilho = function (nome) { const s = J.save; s.prole.push({ nome, dia: s.dia }); if (s.area === 'lar') J.gente.push(cria(F.atual.lugar.berco, F.chao(F.atual.lugar.berco), { tipo: 'filho', p: s.prole[s.prole.length - 1] })); if (s.hum) s.hum.laco = Math.min(100, s.hum.laco + 10); J.salvar(); };
-  J.herdeiro = () => (J.save.prole || []).find((p) => J.save.dia - p.dia >= 5) || null;
+  J.herdeiro = () => (J.save.prole || [])[0] || null; // o primeiro filho vira o novo começo, criança ou não
   J.herda = function (p) {
-    const s = J.save; s.prole = s.prole.filter((q) => q !== p); s.vida++; s.antes = (s.antes || []).concat(s.nome); s.nome = p.nome; s.hp = null; s.fome = 80; s.veneno = 0;
+    const s = J.save; s.prole = s.prole.filter((q) => q !== p); s.vida++; s.antes = (s.antes || []).concat(s.nome); s.nome = p.nome; s.hp = null; s.fome = 80; s.veneno = 0; s.nasceu = p.dia; s.fogo = null;
     if (!(s.lar && s.lar.bau && s.lar.bau.n)) for (const m in s.inv) s.inv[m] = Math.floor(s.inv[m] / 4);
     for (const k in s.per) s.per[k] = { n: Math.floor(s.per[k].n * Math.min(0.92, 0.65 + (p.treino || 0) * 0.03)), x: 0 };
     // a mãe fica no lar; o filho ainda vai encontrar a humana dele

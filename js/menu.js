@@ -26,7 +26,7 @@
   // qual desenho representa cada coisa
   const ICARMA = { punho: 'punho' };
   UI.iconeArma = (a, t) => (ICARMA[a] ? UI.ico(ICARMA[a]) : UI.item(a, t || 40));
-  const icRoupa = (r, t) => (['pele', 'osso', 'prata'].includes(r) ? UI.item('r_' + r, t) : r === 'folhas' ? UI.item('folha', t) : r === 'couro' ? UI.item('couro', t) : UI.ico('escudo'));
+  const icRoupa = (r, t) => (D.temIcone('r_' + r) ? UI.item('r_' + r, t) : r === 'folhas' ? UI.item('folha', t) : r === 'couro' ? UI.item('couro', t) : UI.ico('escudo'));
   const icReceita = (r, t) => (r.tipo === 'amuleto' ? UI.item('a_' + r.id, t) : r.tipo === 'roupa' ? icRoupa(r.id, t) : r.id === 'isca' ? UI.ico('bigorna') : r.id === 'curativo' ? UI.item('trapo', t) : UI.item(r.id, t));
   const icMat = (m, t) => UI.item(m === 'curativo' ? 'trapo' : m, t);
   const ICPER = { punho: 'punho', porrete: 'porrete', lamina: 'lamina', espada: 'golpe', machado: 'machado', lanca: 'lanca', arco: 'arco', magia: 'olho', corpo: 'vida', folego: 'pulmao', pernas: 'perna', coleta: 'cesto', oficio: 'bigorna' };
@@ -122,7 +122,9 @@
       c.append(fichas([['tudo', 'Tudo'], ['pode', 'Dá para fazer'], ['arma', 'Armas'], ['roupa', 'Roupas'], ['amuleto', 'Amuletos'], ['item', 'Itens']], 'criar', pinta));
       const its = C.RECEITAS.filter((r) => q === 'tudo' || (q === 'pode' ? J.pode(r) && !J.jaTem(r) : (r.tipo || 'item') === q)).map((r) => { const trava = nivel < (r.oficio || 0), tem = J.jaTem(r); return { id: r.id, r, ico: () => icReceita(r, 36), nome: nomeR(r), sub: tem ? 'Já tem' : trava ? 'Ofício ' + r.oficio : J.pode(r) ? 'Pronto para fazer' : 'Faltam materiais', pode: J.pode(r) && !tem, apagado: tem || trava, marca: tem ? 'certo' : trava ? 'cadeado' : null }; });
       its.sort((a, b) => (b.pode ? 1 : 0) - (a.pode ? 1 : 0) || (a.apagado ? 1 : 0) - (b.apagado ? 1 : 0));
-      duas(c, 'criar', [['', its]], (d, it) => {
+      const DEG = ['mãos nuas', 'primeira bancada', 'osso e couro', 'presa e pele', 'ferro', 'ferro bom', 'prata', 'metal dos antigos'], niveis = [...new Set(its.map((i) => i.r.oficio || 0))].sort((a, b) => a - b);
+      const grupos = q === 'pode' ? [['', its]] : niveis.map((n) => ['Ofício ' + n + ' · ' + (DEG[n] || '') + (nivel < n ? ' (trancado)' : ''), its.filter((i) => (i.r.oficio || 0) === n)]);
+      duas(c, 'criar', grupos, (d, it) => {
         const r = it.r, A = C.ARMAS[r.id], R = C.ROUPAS[r.id]; topoD(d, icReceita(r, 64), it.nome, r.tipo === 'arma' ? 'Arma · ' + C.PERICIAS[A.per][0] : r.tipo === 'roupa' ? 'Roupa' : r.tipo === 'amuleto' ? 'Amuleto' : 'Item');
         if (r.tipo === 'arma') num(d, [['Dano', danoDe(r.id), danoDe(r.id) - danoDe(s.arma)], ['Rapidez', Math.round(60 / A.tempo / 2) + '/min'], ['Alcance', A.alcance]]);
         if (r.tipo === 'roupa') num(d, [['Defesa', Math.round(R.def * 100) + '%', Math.round((R.def - C.ROUPAS[s.roupa].def) * 100)], ['Vida', '+' + (R.vida || 0)], ['Fôlego', '+' + (R.vigor || 0)]]);
@@ -146,7 +148,7 @@
       const gente = [];
       if (s.hum) gente.push({ id: 'hum', g: 1, ico: () => UI.ico('vida'), nome: s.hum.nome, sub: J.lacoNome(s.hum.laco), txt: J.lacoNome(s.hum.laco) + (s.hum.onde === 'levada' ? ', levada para ' + nomeArea(s.hum.cativeiro) : s.hum.onde === 'segue' ? ', anda com você' : ', está no lar') + (s.hum.gravida ? '. Espera um filho.' : '.') });
       if (s.mae) gente.push({ id: 'mae', g: 1, ico: () => UI.ico('familia'), nome: s.mae.nome, sub: 'Sua mãe', txt: 'Cuida do lar.' });
-      s.prole.forEach((p, i) => { const d = s.dia - p.dia; gente.push({ id: 'p' + i, g: 1, ico: () => UI.ico('familia'), nome: p.nome, sub: d < 2 ? 'Bebê de colo' : d < 5 ? 'Criança' : 'Crescido', txt: d < 2 ? 'Dorme no berço.' : d < 5 ? 'Faltam ' + (5 - d) + ' dias para poder continuar você.' : 'Pode continuar você.' }); });
+      s.prole.forEach((p, i) => { const d = s.dia - p.dia; gente.push({ id: 'p' + i, g: 1, ico: () => UI.ico('familia'), nome: p.nome, sub: d < 2 ? 'Bebê de colo' : d < 5 ? 'Criança' : 'Crescido', txt: (d < 2 ? 'Dorme no berço. ' : d < 5 ? 'Corre pelo lar. ' : 'Já ajuda em tudo. ') + (i === 0 ? 'É o seu novo começo: se você cair sem uma fogueira guardando, ' + p.nome + ' continua, ' + (d < 8 ? 'ainda criança, e cresce dia a dia.' : 'já crescido.') : 'Vem depois de ' + s.prole[0].nome + '.') }); });
       for (const m of J.moradores()) gente.push({ id: 'm' + m, g: 1, ico: () => UI.ico({ ferreiro: 'bigorna', curandeira: 'folego', cacador: 'arco', vigia: 'alvo' }[m]), nome: s.vila[m].nome, sub: C.VILA[m].oficio, txt: 'Na vila desde o dia ' + s.vila[m].dia + '. Confiança ' + (s.vila[m].conf || 0) + ' de 5: cada uma dá ' + C.CONFIA[m] + '.' });
       J.familias().forEach((f, i) => gente.push({ id: 'f' + i, g: 1, ico: () => UI.ico('familia'), nome: f.nome, sub: f.fome ? 'Com fome' : 'Família', txt: 'Chegaram no dia ' + f.dia + (f.fome ? '. Sem comida há ' + f.fome + (f.fome > 1 ? ' dias.' : ' dia.') : '.') }));
       grupos.push(['Gente', gente]);
@@ -163,10 +165,28 @@
 
     // ---------- perícias ----------
     function pericias(c) {
-      const h = J.heroi, f = h.ficha, s = J.save, tp = el('div', 'veste'); num(tp, [['Vida', Math.ceil(h.hp) + '/' + f.vida], ['Fôlego', Math.round(f.vigor)], ['Dano', Math.round(f.dano)], ['Defesa', Math.round(f.def * 100) + '%'], ['Crítico', Math.round(f.critico * 100) + '%'], ['Passo', Math.round(f.vel * 100) + '%']]); c.append(tp, el('p', 'nota', 'Tudo cresce com a repetição. Ninguém dá pontos a você.'));
-      const g = el('div', 'cartoes');
-      for (const k in C.PERICIAS) { const p = s.per[k] || { n: 0, x: 0 }, q = el('div', 'cartao'), t = el('div', 'c-txt'); const m = el('div', 'd-ico'); m.append(UI.ico(ICPER[k])); const n = el('em', '', p.n); t.append(el('b', '', C.PERICIAS[k][0]), el('small', '', C.PERICIAS[k][1]), barra(p.x, C.xpNivel(p.n))); q.append(m, t, n); g.append(q); }
-      c.append(g);
+      const h = J.heroi, f = h.ficha, s = J.save, tp = el('div', 'veste'); num(tp, [['Vida', Math.ceil(h.hp) + '/' + f.vida], ['Fôlego', Math.round(f.vigor)], ['Dano', Math.round(f.dano)], ['Defesa', Math.round(f.def * 100) + '%'], ['Crítico', Math.round(f.critico * 100) + '%'], ['Passo', Math.round(f.vel * 100) + '%']]); c.append(tp);
+      // a escada dos reinos
+      const r = J.reino(), pts = J.pontos(), cab = el('div', 'reinos'), tit = el('div', 'r-tit');
+      tit.append(el('b', '', 'Reino ' + r.R.nome + ' · ' + C.GRAUS[r.grau]), el('small', '', pts + ' pontos de perícia · ' + J.donos() + ' donos vencidos')); cab.append(tit);
+      const esc = el('div', 'trilha r-escada');
+      C.REINOS.forEach((R, i) => {
+        const m = el('div', 'medalha' + (i <= r.i ? ' ganha' : '') + (i === r.i ? ' atual' : '')); m.style.setProperty('--cor', R.cor); m.append(UI.ico(i <= r.i ? 'taca' : 'cadeado'));
+        const y = el('div'); y.append(el('b', '', R.nome), el('small', '', i <= r.i ? R.desc + ' ' + R.corpo : R.longe ? 'Além do que se sabe deste mundo.' : 'Precisa de ' + R.pede.p + ' pontos de perícia e ' + R.pede.d + ' donos vencidos' + (R.pede.verdade ? ', e a ' + ['', 'primeira', 'segunda', 'terceira'][R.pede.verdade] + ' verdade' : '') + '.'));
+        m.append(y, el('em', '', i < r.i ? 'seu' : i === r.i ? C.GRAUS[r.grau] : R.longe ? '?' : Math.min(pts, R.pede.p) + '/' + R.pede.p)); esc.append(m);
+      });
+      cab.append(esc, el('p', 'nota', 'Cada reino: +7% de vida e dano, e o corpo muda. Cada grau: +2%. Os pontos vêm só do uso: ninguém dá pontos a você.')); c.append(cab);
+      // os ramos das perícias, com os marcos
+      const RAMOS = [['Luta', ['punho', 'porrete', 'lamina', 'espada', 'machado', 'lanca', 'arco']], ['Corpo', ['corpo', 'folego', 'pernas']], ['Mãos', ['coleta', 'oficio']], ['Sina', ['magia']]];
+      for (const [nome, l] of RAMOS) {
+        c.append(el('h3', 'ramo', nome)); const g = el('div', 'cartoes');
+        for (const k of l) {
+          const p = s.per[k] || { n: 0, x: 0 }, q = el('div', 'cartao alto' + (k === C.ARMAS[s.arma].per ? ' atual' : '')), t = el('div', 'c-cab'); const m = el('div', 'd-ico'); m.append(UI.ico(ICPER[k])); t.append(m, el('b', '', C.PERICIAS[k][0]), el('em', '', p.n)); q.append(t, el('small', 'c-sub', C.PERICIAS[k][1]), barra(p.x, C.xpNivel(p.n)));
+          const tr = el('div', 'trilha'); for (const [n, a, b] of C.MARCOS[k] || []) { const md = el('div', 'medalha' + (p.n >= n ? ' ganha' : '')); md.append(UI.ico(p.n >= n ? 'certo' : 'cadeado')); const y = el('div'); y.append(el('b', '', a), el('small', '', b)); md.append(y, el('em', '', p.n >= n ? 'seu' : 'nível ' + n)); tr.append(md); }
+          q.append(tr); g.append(q);
+        }
+        c.append(g);
+      }
     }
     function titulos(c) {
       const s = J.save, g = el('div', 'cartoes largos');
@@ -178,10 +198,14 @@
       c.append(g);
     }
     function caderno(c) {
-      const s = J.save, todos = Object.keys(C.BICHOS), vis = todos.filter((t) => s.abates[t] > 0); c.append(el('p', 'nota', vis.length + ' de ' + todos.length + ' anotados. Com 4 mortes você entende os hábitos; com 10, a fraqueza e 8% a mais de dano.'));
-      duas(c, 'caderno', Object.keys(C.ESPECIES).map((e) => [C.ESPECIES[e].nome, todos.filter((t) => C.TIPOS[t].esp === e).map((t) => { const n = s.abates[t] || 0; return { id: t, n, ico: () => retratoBicho(t, n > 0), nome: n ? C.TIPOS[t].nome : '???', qtd: n || null, apagado: !n, marca: n >= 10 ? 'taca' : null }; })]), (d, it) => {
-        const B1 = C.BICHOS[it.id], ch = C.TIPOS[it.id].chefe; topoD(d, retratoBicho(it.id, it.n > 0), it.nome, it.n ? it.n + (it.n > 1 ? ' mortes' : ' morte') : 'Ainda não caiu nenhum'); if (!it.n) { d.append(el('p', '', 'Procure pelos caminhos.')); return; }
-        d.append(el('p', '', B1[0])); if (it.n >= 4 || ch) { d.append(el('h3', '', 'Hábitos'), el('p', '', B1[1])); } if (it.n >= 10 || ch) d.append(el('h3', '', 'Fraqueza'), el('p', 'jeito', B1[2])); else { const al = it.n < 4 ? 4 : 10; d.append(barra(it.n, al), el('p', 'nota', 'Faltam ' + (al - it.n) + ' para saber mais.')); }
+      const s = J.save, todos = Object.keys(C.BICHOS), vis = todos.filter((t) => s.abates[t] > 0); c.append(el('p', 'nota', vis.length + ' de ' + todos.length + ' anotados. Quanto mais você derruba de um bicho, mais sabe dele. E cada espécie também aprende com as mortes: a cada 40, fica mais dura e manda veteranos (brilho vermelho), que valem o dobro.'));
+      const grupos = ['lobo', 'cobra', 'zumbi', 'goblin', 'pedra', 'mare', 'barro', 'mutante'].filter((e) => C.ESPECIES[e]).map((e) => { const ev = J.evoEspecie(e); return [C.ESPECIES[e].nome + ' · ' + C.EVO_NOMES[ev] + (ev < 5 ? ' (' + (s.mortes[e] || 0) + '/' + (ev + 1) * 40 + ')' : ''), todos.filter((t) => C.TIPOS[t].esp === e).map((t) => { const n = s.abates[t] || 0; return { id: t, n, ico: () => retratoBicho(t, n > 0), nome: n ? C.TIPOS[t].nome : '???', qtd: n || null, apagado: !n, marca: n >= 50 ? 'taca' : n >= 10 ? 'certo' : null }; })]; });
+      duas(c, 'caderno', grupos, (d, it) => {
+        const B1 = C.BICHOS[it.id], T = C.TIPOS[it.id], ch = T.chefe; topoD(d, retratoBicho(it.id, it.n > 0), it.nome, it.n ? it.n + (it.n > 1 ? ' mortes' : ' morte') : 'Ainda não caiu nenhum'); if (!it.n) { d.append(el('p', '', 'Procure pelos caminhos.')); return; }
+        const tr = el('div', 'trilha'); for (const [n, a, b] of C.SABER) { const ok = it.n >= n || (ch && n <= 10); const m = el('div', 'medalha' + (ok ? ' ganha' : '')); m.append(UI.ico(ok ? 'certo' : 'cadeado')); const y = el('div'); y.append(el('b', '', a), el('small', '', b)); m.append(y, el('em', '', ok ? 'sabe' : it.n + '/' + n)); tr.append(m); } d.append(tr);
+        d.append(el('p', '', B1[0])); if (it.n >= 4 || ch) d.append(el('h3', '', 'Hábitos'), el('p', '', B1[1])); if (it.n >= 10 || ch) d.append(el('h3', '', 'Fraqueza'), el('p', 'jeito', B1[2]));
+        if (it.n >= 25 || ch) { const ev = ch ? 0 : J.evoEspecie(T.esp), k = 1 + ev * 0.08; num(d, [['Vida', Math.round(T.hp * k)], ['Golpe', Math.round(T.dano * k)], ['Firmeza', T.firme]]); d.append(el('h3', '', 'Derruba'), el('p', '', Object.keys(T.cai || {}).map((m) => C.MAT[m] || m).join(', ') || 'nada')); }
+        if (!ch) { const ev = J.evoEspecie(T.esp); d.append(el('h3', '', 'A espécie'), el('p', 'nota', C.ESPECIES[T.esp].nome + ' estão ' + C.EVO_NOMES[ev] + (ev ? ': +' + ev * 8 + '% de vida e golpe, e ' + ev * 5 + '% de chance de veterano.' : '. Ainda não aprenderam com você.'))); }
       });
     }
     // ---------- opções ----------

@@ -111,6 +111,7 @@
     for (const d of a.pecas) d.y = chao(Math.floor(d.x / T));
     const dentro = (x) => a.escuros.some((q) => x > q.x0 - 30 && x < q.x1 + 30);
     const livre = (tx, larg) => { const y0 = a.topo[tx]; for (let k = -larg; k <= larg; k++) { const t = a.topo[Math.max(0, Math.min(W - 1, tx + k))]; if (Math.abs(t - y0) > 1) return false; } return true; };
+    const plano = (tx, larg) => { const y0 = a.topo[tx]; for (let k = -larg; k <= larg; k++) if (a.topo[Math.max(0, Math.min(W - 1, tx + k))] !== y0) return false; return true; };
     const perto = (x, l, d) => l.some((o) => Math.abs(o.x - x) < d);
     const PLANTAS = { vale: ['samambaia', 'planta', 'pedras', 'frutas', 'tronco', 'planta'],  floresta: ['samambaia', 'planta', 'cogumelos', 'pedras', 'tronco', 'frutas'], lobos: ['pedras', 'pedrao', 'galhada', 'samambaia', 'ossos'], cobras: ['planta', 'samambaia', 'ninho', 'cogumelos', 'tronco', 'planta'], zumbis: ['lapide', 'lapide', 'ossos2', 'galhada', 'pilar', 'cogumelos'], goblins: ['totem', 'ossos', 'galhada', 'pedras', 'pedrao', 'ossos2'], minas: ['pedras', 'pedrao', 'ossos', 'pedras', 'ossos2', 'tronco'], mangue: ['planta', 'samambaia', 'tronco', 'pedras', 'ossos', 'planta'], ruinas: ['pedras', 'pedrao', 'ossos2', 'pedras', 'pilar', 'ossos'], forno: ['pedras', 'ossos', 'pedras', 'ossos2', 'tronco', 'pedrao'] }[a.regiao];
     for (let tx = 4; tx < W - 4; tx += 2 + Math.floor(r() * 4)) {
@@ -120,7 +121,9 @@
       if (a.semMata && k < 0.5 && tx > a.semMata[0] && tx < a.semMata[1]) continue;
       if (k < 0.16 && (dentro(x) || perto(x, a.marcos, 120))) continue;
       if (dentro(x) && k > 0.5) continue;
-      if (k < 0.16 && livre(tx, 4) && a.regiao !== 'minas' && a.regiao !== 'ruinas' && a.regiao !== 'forno') a.decor.push({ n: r() < (a.regiao === 'floresta' || a.regiao === 'cobras' || a.regiao === 'vale' ? 0.55 : 0.25) ? 'arvorao' : 'arvore', x, y: chao(tx) + 3, c: 0, e: 0.85 + r() * 0.3, v: r() < 0.5 });
+      // árvore só onde o chão é plano em toda a largura das raízes (senão a raiz fica no ar sobre o degrau)
+      if (k < 0.16 && plano(tx, 4) && a.regiao !== 'minas' && a.regiao !== 'ruinas' && a.regiao !== 'forno') { const gr = r() < (a.regiao === 'floresta' || a.regiao === 'cobras' || a.regiao === 'vale' ? 0.55 : 0.25) && plano(tx, 7), e = 0.85 + r() * 0.3, v = r() < 0.5; a.decor.push({ n: gr ? 'arvorao' : 'arvore', x, y: chao(tx) + 3, c: 0, e: gr ? e : Math.min(e, 1), v }); }
+      else if (k < 0.16 && livre(tx, 4)) { r(); r(); r(); }
       else if (k < 0.62 && livre(tx, 1)) { const n = PLANTAS[Math.floor(r() * PLANTAS.length)]; a.decor.push({ n, x, y: chao(tx) + 2, c: 1, e: 0.8 + r() * 0.35, v: r() < 0.5 }); }
       else if (k < 0.7 && livre(tx, 1)) a.decor.push({ n: r() < 0.5 ? 'samambaia' : 'planta', x, y: chao(tx) + 10, c: 2, e: 1.3 + r() * 0.5, v: r() < 0.5 });
     }

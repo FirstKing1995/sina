@@ -106,7 +106,7 @@
     while (p.x >= C.xpNivel(p.n)) {
       p.x -= C.xpNivel(p.n); p.n++;
       const h = J.heroi; if (h) { texto(h.x, h.y - 78, C.PERICIAS[k][0] + ' ' + p.n, '#8fe0c8', true); J.anel(h.x, h.y - 30, 34, '#8fe0c8', 0.5, 2); som('livro', 0.5, 1.3); }
-      J.recalcular(); avisa('pericia', k);
+      J.recalcular(); avisa('pericia', k); if (J.confereReino) J.confereReino();
     }
   };
   J.titulo = (esp) => { const m = J.save.mortes[esp] || 0; let n = 0; for (const t of C.TITULOS[esp]) if (m >= t[0]) n++; return n; };
@@ -127,9 +127,13 @@
     f.critico = (a.critico || 0.04) + (tem('goblin', 2) ? 0.15 : 0) + (amu('presas') ? 0.1 : 0);
     f.rola = 18 * (tem('lobo', 2) ? 0.5 : 1) * (r.rola || 1);
     if (amu('pena')) f.pulo += 0.07;
+    const ki = J.crianca(); if (ki < 1) { f.vida *= ki; f.vigor = Math.round(f.vigor * (0.7 + ki * 0.3)); f.dano *= ki; f.pulo *= 0.9 + ki * 0.1; f.def *= ki; }
+    if (J.aoFicha) J.aoFicha(f);
     if (J.bonusVila) J.bonusVila(f); f.vida = Math.round(f.vida);
     return f;
   };
+  // o filho que herda começa criança e cresce um pouco a cada dia (adulto em uns 8 dias)
+  J.crianca = () => { const s = J.save; if (!s || s.nasceu == null) return 1; return Math.max(0.55, Math.min(1, 0.55 + (s.dia - s.nasceu) * 0.06)); };
   J.recalcular = function () { const h = J.heroi; if (!h) return; const antes = h.ficha ? h.ficha.vida : 0; h.ficha = J.ficha(); if (antes && h.ficha.vida > antes && h.estado !== 'morto') h.hp += h.ficha.vida - antes; h.hp = Math.min(h.hp, h.ficha.vida); };
 
   // ---------- o herói ----------
@@ -155,9 +159,9 @@
   // ---------- inimigos ----------
   J.inimigos = [];
   function nasce(t, x, y, extra) {
-    const tp = C.TIPOS[t], manha = tp.chefe ? 1 : extra && extra.manha != null ? extra.manha : J.manhaDe(t, x), hp = Math.round(tp.hp * (tp.chefe ? 1.15 : J.dureza() * (1.1 + manha * 1.75)) * (J.nv ? J.nv().hp : 1));
+    const tp = C.TIPOS[t], manha = tp.chefe ? 1 : extra && extra.manha != null ? extra.manha : J.manhaDe(t, x), hp = Math.round(tp.hp * (tp.chefe ? 1.55 : J.dureza() * (1.1 + manha * 1.75)) * (J.nv ? J.nv().hp : 1));
     const e = { tipo: t, T: tp, x, y, ox: x, oy: y, vx: 0, vy: 0, w: tp.w, h: tp.h, dir: Math.random() < 0.5 ? -1 : 1, hp, hpMax: hp, estado: 'vaga', t: rnd(0, 2), firmeza: tp.firme, flash: 0, andou: rnd(0, 50), seguidos: 0, noChao: true, vivo: true, uivos: 0, acertou: new Set(), pisca: 0, veneno: 0, levantou: 0, esc: (tp.esc || 1) * (tp.chefe ? 1 : 0.93 + Math.random() * 0.15), manha, viu: J.golpeId };
-    return Object.assign(e, extra || {});
+    Object.assign(e, extra || {}); if (J.aoNascer) J.aoNascer(e); return e;
   }
   J.nasce = nasce;
   J.povoar = function () {
@@ -188,6 +192,7 @@
     let d = dano * (1 - h.ficha.def) * (h.ferroT > 0 ? 0.5 : 1);
     const tp = C.TIPOS[quem]; if (tp && tem(tp.esp, 2)) d *= 0.8;
     if (tp && tp.esp === 'cobra' && amu('escama')) d *= 0.75;
+    if (o.fogo && C.ROUPAS[J.save.roupa].fogo) d *= C.ROUPAS[J.save.roupa].fogo;
     d = Math.max(1, Math.round(d * rnd(0.92, 1.1)));
     h.hp -= d; h.inv = 0.6; J.pausa = 0.08; treme(6); J.combo = 0; J.dorLado = { x: dex == null ? h.x - h.dir : dex, t: 0.9 }; if (window.UI) UI.vibra(34); J.clarao = 0.3; J.ultimoDano = tp ? tp.esp : quem;
     texto(h.x, h.y - 62, d, '#ff6a5a', d > 20);
@@ -228,6 +233,7 @@
     if (tem(esp, 1)) d *= tem(esp, 2) ? 1.3 : 1.12;
     if (esp === 'goblin' && amu('orelhas')) d *= 1.2;
     if ((J.save.abates[e.tipo] || 0) >= 10) d *= 1.08;
+    if (J.bonusSaber) d *= J.bonusSaber(e.tipo);
     const crit = !o.magia && Math.random() < h.ficha.critico;
     if (crit) d *= 1.8;
     d = Math.max(1, Math.round(d * rnd(0.9, 1.1)));
@@ -280,7 +286,7 @@
     }
     if (e.roubo) J.restos.push(...Array.from({ length: e.roubo[1] }, () => ({ m: e.roubo[0], x: e.x, y: e.y - 20, vx: rnd(-60, 60), vy: -180, w: 6, h: 8, t: 0 })));
     if (e.T.gas) { J.magias.push({ tipo: 'gas', x: e.x, y: e.y, t: 0, dur: 4, raio: 58, dano: 5 }); som('quebra', 0.6, 0.6); J.faiscas(e.x, e.y - 30, 24, '#a8c050', 1.3, 'brasa'); }
-    s.abates[e.tipo] = (s.abates[e.tipo] || 0) + 1; if ([1, 4, 10].includes(s.abates[e.tipo]) && !e.T.chefe) avisa('caderno', [e.tipo, s.abates[e.tipo]]);
+    s.abates[e.tipo] = (s.abates[e.tipo] || 0) + 1; if ([1, 4, 10, 25, 50].includes(s.abates[e.tipo]) && !e.T.chefe) avisa('caderno', [e.tipo, s.abates[e.tipo]]); if (J.aoMorrerInimigo) J.aoMorrerInimigo(e);
     const antes = J.titulo(esp); s.mortes[esp] = (s.mortes[esp] || 0) + 1;
     const n = J.titulo(esp);
     if (n > antes) { const t = C.TITULOS[esp][n - 1]; s.titulo = t[1]; J.recalcular(); avisa('titulo', t); som('raro', 0.9); J.anel(h.x, h.y - 28, 70, '#e9c47a', 0.9, 3); J.faiscas(h.x, h.y - 28, 30, '#e9c47a', 1.4, 'brasa'); }
@@ -363,8 +369,9 @@
   function lancaMagia(h, id) {
     const M = C.MAGIAS[id];
     if (!M || (h.espera[id] || 0) > 0) return;
-    if (h.sina < M.custo) { texto(h.x, h.y - 66, 'falta Sina', '#ffb070'); return; }
-    h.sina -= M.custo; h.espera[id] = M.espera;
+    const custo = Math.round(M.custo * (h.ficha.magCusto || 1));
+    if (h.sina < custo) { texto(h.x, h.y - 66, 'falta Sina', '#ffb070'); return; }
+    h.sina -= custo; h.espera[id] = M.espera * (h.ficha.magEspera || 1);
     h.estado = 'magia'; h.t = 0; h.dur = 0.46; h.magia = id; h.magiaFeita = false;
     if (h.noChao) h.vx = 0; else h.vy = Math.min(h.vy, -60);
     sopro('sina'); fx({ tipo: 'circulo', x: h.x, y: h.y, vida: 0.7, max: 0.7, cor: M.cor, tam: 30 });
@@ -416,6 +423,7 @@
     // fome e veneno
     s.fome = Math.max(0, s.fome - (dt / 9) * (amu('raiz') ? 0.6 : 1)); s.tempo += dt;
     if (s.tocha > 0 && s.tochaAcesa) { s.tocha -= dt; if (s.tocha <= 0) { s.tocha = 0; s.tochaAcesa = false; texto(h.x, h.y - 74, 'a tocha apagou', '#c8a060'); } }
+    if (J.passoEvolucao) J.passoEvolucao(h, dt);
     if (amu('brasa') && h.hp < f.vida) { h.brT = (h.brT || 0) + dt; if (h.brT > 2) { h.brT = 0; if (!J.inimigos.some((e) => e.vivo && e.estado !== 'vaga' && Math.abs(e.x - h.x) < 260)) h.hp = Math.min(f.vida, h.hp + 1); } }
     if (s.fome <= 0) { h.fomeT = (h.fomeT || 0) + dt; if (h.fomeT > 2) { h.fomeT = 0; h.hp -= 2; texto(h.x, h.y - 62, 'fome', '#c8a060'); if (h.hp <= 0) { h.hp = 0; J.morrer('fome'); return; } } }
     if (h.veneno > 0) { h.veneno -= dt; h.venT += dt; if (h.venT > 0.7) { h.venT = 0; h.hp -= 2; texto(h.x, h.y - 62, 2, '#b8e060'); J.faiscas(h.x, h.y - 30, 3, '#b8e060', 0.4, 'brasa'); if (h.hp <= 0) { h.hp = 0; J.morrer('cobra'); return; } } }
@@ -541,7 +549,7 @@
   function passo(h) {
     const r = F.atual.regiao, galho = tipoEm(h.x, h.y + 2) === 2, w = window.Som; if (!w) return;
     if (galho) som('madeira', 0.12, 1.5); else if (J.abrigado && J.abrigado()) som('passop', 0.3, 1); else if (r === 'cobras' || r === 'mangue' || (J.cl && J.cl('chuva', 'tempestade') > 0.6)) som('lama', 0.2, 1.3); else if (r === 'lobos') w.sopro('neve'); else if (r === 'zumbis') som('passop', 0.22, 0.85); else if (r === 'minas') som('pedra', 0.07, 1.7 + Math.random() * 0.3); else if (r === 'goblins') w.sopro('terra'); else w.sopro('mato');
-    if (['osso', 'prata'].includes(J.save.roupa) && Math.random() < 0.5) som('malha', 0.09, J.save.roupa === 'osso' ? 1.6 : 1.1);
+    if (['osso', 'prata', 'ferro', 'placas', 'caco'].includes(J.save.roupa) && Math.random() < 0.5) som('malha', 0.09, J.save.roupa === 'osso' ? 1.6 : 1.1);
   }
   function beiraEspinho(h) { for (const dx of [-26, 26]) if (tipoEm(h.x + dx, h.y + 70) === 3 || tipoEm(h.x + dx, h.y + 2) === 3 || tipoEm(h.x + dx, h.y + 2) === 0) return true; return false; }
   function acertaComGolpe(h) {
@@ -643,14 +651,21 @@
     const q = 1 + (Math.random() < 0.25 + J.nivel('coleta') * 0.05 ? 1 : 0);
     J.ganha(c.m, q, c.x, c.y - 10); J.faiscas(c.x, c.y - 10, 8, '#a8c080', 0.6, 'folha'); J.treina('coleta', 3);
   };
+  // o botão de curar escolhe sozinho: ferido usa o que mais cura (e tira veneno); inteiro come o que mais enche sem gastar remédio
+  J.proximaCura = function () {
+    const s = J.save, h = J.heroi; if (!h) return null;
+    const l = Object.keys(C.COMER).filter((k) => (s.inv[k] || 0) > 0); if (!l.length) return null;
+    const falta = h.ficha.vida - h.hp, ferido = h.hp < h.ficha.vida * 0.7 || h.veneno > 0;
+    if (ferido) return l.sort((a, b) => { const A = C.COMER[a], B = C.COMER[b]; if (h.veneno > 0 && !!A.cura !== !!B.cura) return A.cura ? -1 : 1; const ka = Math.min(A.vida, falta) - (A.vida > falta ? (A.vida - falta) * 0.02 : 0), kb = Math.min(B.vida, falta) - (B.vida > falta ? (B.vida - falta) * 0.02 : 0); return kb - ka || B.vida - A.vida; })[0];
+    const comida = l.filter((k) => !C.COMER[k].cura && C.COMER[k].fome > 0); return (comida.length ? comida : l).sort((a, b) => C.COMER[b].fome - C.COMER[a].fome)[0];
+  };
+  J.qtdCura = () => Object.keys(C.COMER).reduce((t, m) => t + (J.save.inv[m] || 0), 0);
   J.comer = function (qual) {
     const s = J.save, h = J.heroi;
-    const ferido = h.hp < h.ficha.vida * 0.55 || h.veneno > 0;
-    const ordem = qual ? [qual] : ferido ? ['curativo', 'erva', 'seca', 'peixe', 'carne', 'fruta'] : ['fruta', 'peixe', 'seca', 'carne'];
-    const m = ordem.find((k) => s.inv[k] > 0);
+    const m = qual && s.inv[qual] > 0 ? qual : J.proximaCura();
     if (!m) { texto(h.x, h.y - 66, 'nada para comer', '#c9bfa2'); return false; }
     const c = C.COMER[m]; s.inv[m]--;
-    const cu = J.nv ? J.nv().cura : 1; s.fome = Math.min(100, s.fome + c.fome); h.hp = Math.min(h.ficha.vida, h.hp + Math.round(c.vida * cu)); if (c.cura) h.veneno = 0;
+    const cu = (J.nv ? J.nv().cura : 1) * (h.ficha.cura || 1); s.fome = Math.min(100, s.fome + c.fome); h.hp = Math.min(h.ficha.vida, h.hp + Math.round(c.vida * cu)); if (c.cura) h.veneno = 0;
     texto(h.x, h.y - 66, (c.vida ? '+' + Math.round(c.vida * cu) + ' vida ' : '') + (c.fome ? '+' + c.fome + ' fome' : ''), '#9cff8a'); som('beber', 0.6, 1.1);
     if (h.estado === 'livre') { h.estado = 'come'; h.t = 0; }
     return true;
@@ -663,12 +678,13 @@
   J.criar = function (r) {
     const s = J.save; if (!J.pode(r) || J.jaTem(r)) return false;
     let peso = 0; for (const m in r.custo) { s.inv[m] -= r.custo[m]; peso += r.custo[m]; }
-    if (r.tipo === 'arma') { s.armas.push(r.id); s.arma = r.id; if (r.id === 'arco') s.inv.flecha = (s.inv.flecha || 0) + 6; }
+    if (r.tipo === 'arma') { s.armas.push(r.id); s.arma = r.id; if (C.ARMAS[r.id].tiro) s.inv.flecha = (s.inv.flecha || 0) + 6; }
     else if (r.tipo === 'roupa') { s.roupas.push(r.id); s.roupa = r.id; avisa('roupa', r.id); }
     else if (r.tipo === 'amuleto') { s.amuletos.push(r.id); J.poeAmuleto(r.id); }
     else if (r.vai === 'curativo') s.inv.curativo = (s.inv.curativo || 0) + 1;
     else if (r.vai === 'afiar') s.afiado[s.arma] = (s.afiado[s.arma] || 0) + 1;
     else s.inv[r.id] = (s.inv[r.id] || 0) + r.qtd;
+    if (J.aoCriar) J.aoCriar(r);
     J.treina('oficio', 3 + peso * 1.4); J.recalcular(); som('minerar', 0.7); J.salvar(); avisa('criou', r);
     return true;
   };
@@ -727,7 +743,7 @@
     J.save.chefes[e.tipo] = true; F.fecharArena(false); J.chefeAtivo = null;
     for (const o of J.inimigos) if (o.chamado && o.vivo) { o.vivo = false; o.estado = 'morto'; o.t = 0; }
     J.silencio = 7;
-    J.clarao = 1; treme(12); J.pausa = 0.35; avisa('venceu', e); J.salvar();
+    J.clarao = 1; treme(12); J.pausa = 0.35; avisa('venceu', e); if (J.confereReino) J.confereReino(); J.salvar();
   };
 
   // ---------- morte ----------
@@ -735,7 +751,9 @@
     const h = J.heroi, s = J.save; h.estado = 'morto'; h.t = 0; h.vy = -160; h.vx = -h.dir * 60; J.causa = quem;
     som('morte', 0.9, 0.8); treme(10); J.pausa = 0.35; J.lento = 1.5;
     J.faiscas(h.x, h.y - 30, 40, '#ff9a50', 1.4, 'brasa');
-    // quem tem um filho crescido continua nele, com parte do que aprendeu; quem não tem, acaba aqui
+    // 1) a última fogueira em que dormiu guarda você uma vez; 2) depois, o primeiro filho continua (mesmo criança); 3) sem ninguém, recomeça
+    const fg = s.fogo, fo = fg && !fg.usado && F.area(fg.area).fogos.find((q) => q.id === fg.id);
+    if (fo) { fg.usado = 1; s.area = fg.area; s.x = fo.x; s.y = fo.y; s.hp = null; s.veneno = 0; s.fome = Math.max(s.fome, 45); J.salvar(true); avisa('morte', { fogo: true, quem, nomeFogo: fo.nome || 'fogueira' }); return; }
     const her = J.herdeiro ? J.herdeiro() : null;
     if (her) { J.memoria(); const pai = s.nome; J.herda(her); J.salvar(true); avisa('morte', { herda: true, quem, pai }); }
     else { J.memoria(); J.apagar(); avisa('morte', { herda: false, quem, pequeno: s.prole && s.prole.length ? s.prole[0].nome : null }); }

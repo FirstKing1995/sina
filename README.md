@@ -19,6 +19,7 @@ Um deus molda o primeiro homem do barro e vai embora. O jogador dá o nome. Ele 
 6. **Vila (`js/vila.js` e `js/cidade.js`):** quatro pessoas presas nos acampamentos do fundo dos caminhos. Soltas, vão morar na clareira: ferreiro (afia até +9), curandeira, caçador e vigia. Cada uma faz pedidos e, atendida, dá um bônus permanente (confiança até 5).
    Obras da vila: poço, celeiro, casas de família, torres, arsenal e praça. Famílias chegam de manhã se houver água, casa e comida; com fome três dias, vão embora. Estágios: acampamento, aldeia, vila (mercador a cada três dias) e cidade (bônus, e um cerco a cada sete dias).
 7. **Ato 2:** Minas de Ferro, Mangue das Marés, Ruínas do Oleiro e O Forno (prontos). No fundo do Forno, o Coração Mutado guarda a Porta Antiga: a primeira verdade e o fim do Ato 2 (ver HISTORIA.md). Arte do Forno: `tools/lateral-forno.py`.
+8. **Evolução (01/12):** `js/evolucao.js` com os reinos (Barro, Brasa, Ferro, Ruína...), marcos das perícias nos níveis 5/10/15, ofício por degraus e espécies que evoluem (veteranos). Morte: a última fogueira em que dormiu guarda uma vez; depois o primeiro filho continua, criança; sem ninguém, recomeça. Armas novas: `tools/lateral-armas2.py` (rodar antes de `tools/lateral-roupas2.py`).
 8. **O arco inteiro (três verdades e Origem):** ver `HISTORIA.md`.
 
 ## Regras

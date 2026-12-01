@@ -180,6 +180,8 @@
     else if (tipo === 'construiu') conquista('Você levantou', x.nome + (x.n > 1 && !C.CASAS.some((c) => c && c.nome === x.nome) ? ' (nível ' + x.n + ')' : ''), '#c8a878');
     else if (tipo === 'gravida') conquista(s.hum.nome + ' espera um filho', 'Daqui a três noites. Até lá, ela precisa de você inteiro.', '#e8b0a0');
     else if (tipo === 'nasceu') batizar = true;
+    else if (tipo === 'reino') conquista(x.grau === 0 ? 'Reino ' + x.R.nome : x.R.nome + ' ' + C.GRAUS[x.grau], x.grau === 0 ? x.R.desc + ' ' + x.R.corpo : 'Vida e dano sobem um pouco mais.', x.R.cor);
+    else if (tipo === 'caderno' && x[1] >= 25) conquista(C.TIPOS[x[0]].nome + (x[1] >= 50 ? ': dominado' : ': estudado'), x[1] >= 50 ? '+8% de dano a mais nele.' : 'Você sabe a vida e o golpe dele, e tira 20% a mais do que ele derruba.', C.ESPECIES[C.TIPOS[x[0]].esp].cor);
     else if (tipo === 'caderno') { const B = C.BICHOS[x[0]]; if (B) conquista(x[1] === 1 ? 'Caderno: ' + C.TIPOS[x[0]].nome : x[1] === 4 ? C.TIPOS[x[0]].nome + ': hábitos' : C.TIPOS[x[0]].nome + ': fraqueza', x[1] === 1 ? B[0] : x[1] === 4 ? B[1] : B[2] + ' (+8% de dano)', C.ESPECIES[C.TIPOS[x[0]].esp].cor); }
     else if (tipo === 'morador') { const V = C.VILA[x], v = s.vila[x]; J.mostraArea(v.nome + ' está livre', V.oficio + ' · foi para ' + nomeArea('lar')); setTimeout(() => sussurra('“' + V.chega + '”', 6), 3200); const n = J.moradores().length; if (n === 2) setTimeout(() => conquista('Já dá para chamar de vila', 'Dê um nome a ela na aba Lar.', '#8fe0c8'), 7000); if (n === 4) setTimeout(() => conquista('Fundador', 'Quatro vidas devolvidas. A clareira nunca mais ficou em silêncio.', '#e9c47a'), 7000); }
     else if (tipo === 'estagio') { J.mostraArea(nomeArea('lar') + ' agora é ' + C.ESTAGIOS[x].toLowerCase(), x === 4 ? 'você saiu do barro sozinho, e olhe só' : 'um mercador vai passar a cada três dias'); if (x === 4) setTimeout(() => conquista('O Primeiro da Cidade', '+15 de vida e +10 de fôlego. A cada sete dias, um cerco.', '#e9c47a'), 4200); }
@@ -199,16 +201,23 @@
     setTimeout(() => {
       modo = 'morte'; mostra('morte');
       const s = J.save, c = $('morte-corpo'); c.innerHTML = '';
+      if (x.fogo) {
+        $('morte-tit').textContent = s.nome + ' cai, mas a brasa guarda';
+        $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
+        c.append(el('p', 'nota', 'A ' + x.nomeFogo + ' guardou você desta vez. Ela só guarda uma vez: durma numa fogueira de novo para ter onde voltar. Sem fogueira guardando, ' + ((s.prole || []).length ? s.prole[0].nome + ' continua no seu lugar.' : 'tudo recomeça do barro.')));
+        c.append(botao('Acordar na fogueira', () => { J.heroi = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
+        return;
+      }
       $('morte-tit').textContent = x.herda ? x.pai + ' cai. O sangue fica.' : s.nome + ' voltou ao barro';
       $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
       const tot = Object.values(s.mortes).reduce((a, b) => a + b, 0);
       if (!x.herda) {
         const g = el('div', 'ficha');
         for (const [a, b] of [['Tempo de vida', tempo(s.tempo)], ['Maior título', s.titulo || 'nenhum'], ['Inimigos mortos', tot], ['Coisas colhidas', s.colhido], ['Última arma', C.ARMAS[s.arma].nome], ['Caiu em', nomeArea(s.area)]]) g.append(el('span', '', a), el('em', '', b));
-        c.append(g, el('p', 'nota', x.pequeno ? x.pequeno + ' ainda era pequeno demais para continuar. Tudo começa do zero.' : 'Você não deixou filhos. Quem não deixa ninguém começa do zero.'));
+        c.append(g, el('p', 'nota', 'Nenhuma fogueira guardando e nenhum filho para continuar. Tudo começa do zero.'));
         c.append(botao('Acordar no começo', () => acordaComo(s.nome), 'ir'), botao('Acordar com outro nome', () => nascer(true)), botao('Título', titulo));
       } else {
-        c.append(el('p', 'nota', s.nome + ' cresceu vendo você lutar. Carrega parte do que você sabia' + (s.lar && s.lar.bau && s.lar.bau.n ? ' e tudo o que estava na mochila.' : ' e um pouco do que estava na mochila.')));
+        c.append(el('p', 'nota', (J.crianca() < 1 ? s.nome + ' ainda é criança: começa pequeno e fraco, e cresce a cada dia. ' : s.nome + ' cresceu vendo você lutar. ') + 'Carrega parte do que você sabia' + (s.lar && s.lar.bau && s.lar.bau.n ? ' e tudo o que estava na mochila.' : ' e um pouco do que estava na mochila.')));
         c.append(botao('Abrir os olhos', () => { J.heroi = null; s.x = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
       }
     }, 2400);

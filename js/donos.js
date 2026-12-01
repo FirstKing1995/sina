@@ -12,7 +12,7 @@
   // ---------- ferramentas dos golpes ----------
   function fere(e, box, mult, o) {
     let ok = false;
-    for (const q of J.alvos()) if (!e.acertou.has(q) && cruza(box, caixa(q))) { e.acertou.add(q); if (J.fereAlvo(q, e.T.dano * mult * (e.fase === 3 ? 1.12 : 1), e, Object.assign({ veneno: e.T.veneno, forte: true }, o))) ok = true; }
+    for (const q of J.alvos()) if (!e.acertou.has(q) && cruza(box, caixa(q))) { e.acertou.add(q); if (J.fereAlvo(q, e.T.dano * mult * (e.fase === 3 ? 1.22 : 1), e, Object.assign({ veneno: e.T.veneno, forte: true }, o))) ok = true; }
     return ok;
   }
   const frente = (e, alc, alto, atras) => (e.dir > 0 ? { x0: e.x - (atras || 6), x1: e.x + alc, y0: e.y - alto, y1: e.y } : { x0: e.x - alc, x1: e.x + (atras || 6), y0: e.y - alto, y1: e.y });

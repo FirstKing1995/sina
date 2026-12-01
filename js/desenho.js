@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=31' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=32' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -62,6 +62,7 @@
     g.globalAlpha = 1;
   }
   const itemEm = (gg, m, x, y, e) => { const p = A2.itens && A2.itens[m]; if (!p || !img.itens) return; gg.drawImage(img.itens, p[0], p[1], p[2], p[3], x, y, p[2] * e, p[3] * e); };
+  D.temIcone = (m) => !!(A2.itens && A2.itens[m]);
   D.icone = function (m, tam) { const c = tela(tam || 34, tam || 34), q = c.getContext('2d'); q.imageSmoothingEnabled = false; itemEm(q, m, 0, 0, (tam || 34) / 34); return c; };
   const tintas = {};
   function tingida(nome, regiaoId, cor, forca) { // silhueta misturada com a névoa, para as árvores ao longe
@@ -320,7 +321,7 @@
       case 'morto': return ['morte', Math.min(5, Math.floor(h.t * 6))];
       case 'dor': return ['dor', Math.min(2, Math.floor(h.t * 10))];
       case 'colhe': return ['colher', Math.min(3, Math.floor(h.t * (h.rapido ? 18 : 10)))];
-      case 'escala': return ['pulo', 1 + (Math.floor(h.andou / 12) % 2)];
+      case 'escala': { if (h.andou < 1) return ['cima', 0]; const f = Math.floor(h.andou / 11) % 4; return f === 0 ? ['pulo', 1] : f === 1 ? ['cima', 0] : f === 2 ? ['pulo', 1] : ['cima', 1]; }
       case 'cava': { const f = (h.t % 0.42) / 0.42; return ['golpe3', f < 0.35 ? 1 : f < 0.6 ? 2 : 3]; }
       case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe1', f < 0.3 ? 1 : 2]; }
       case 'come': return ['magia', h.t < 0.3 ? 0 : 3];
@@ -356,8 +357,8 @@
     const k = a[0] + Math.min(a[1] - 1, n), sx = (k % B.cols) * B.q, sy = Math.floor(k / B.cols) * B.q;
     q.save(); q.translate(Math.round(x), Math.round(y)); q.scale((o && o.dir) || 1, 1);
     if (o && o.sx) q.scale(o.sx, o.sy);
-    const arma = o && o.arma, tab = arma && arma.startsWith('lanca') ? MAO_LANCA : MAO, m = arma && tab[anim] && tab[anim][Math.min(tab[anim].length - 1, n)];
-    const poeArma = () => { const p = A2.armas && A2.armas[arma]; if (!p) return; q.save(); q.translate(m[0] - 50, m[1] - PE); q.rotate(((m[2] + (o.giro || 0)) * Math.PI) / 180); const pega = arma.startsWith('lanca') ? m[4] : arma === 'machado' || arma === 'machado_ferro' ? 8 : 5; q.drawImage(img.armas, p[0], p[1], p[2], p[3], -pega, -Math.round(arma === 'machado' || arma === 'machado_ferro' ? p[3] * 0.4 : p[3] / 2), p[2], p[3]); q.restore(); };
+    const arma = o && o.arma, est = arma && C.ARMAS[arma] && C.ARMAS[arma].estoca, tab = est ? MAO_LANCA : MAO, m = arma && tab[anim] && tab[anim][Math.min(tab[anim].length - 1, n)];
+    const poeArma = () => { const p = A2.armas && A2.armas[arma]; if (!p) return; q.save(); q.translate(m[0] - 50, m[1] - PE); q.rotate(((m[2] + (o.giro || 0)) * Math.PI) / 180); const pg = A2.pega && A2.pega[arma], pega = est ? m[4] : pg ? pg[0] : 5; q.drawImage(img.armas, p[0], p[1], p[2], p[3], -pega, -(pg ? pg[1] : Math.round(p[3] / 2)), p[2], p[3]); q.restore(); };
     if (m && m[3]) poeArma();
     q.drawImage((o && o.sil ? silhueta(im, o.sil, 'h' + roupa) : im), sx, sy, B.q, B.q, -50, -PE, B.q, B.q);
     if (m && !m[3]) poeArma();
@@ -371,9 +372,10 @@
     if (h.estado === 'dorme' && anim === 'dormir' && n >= 4) sy = 1 + Math.sin(tempo * 1.7) * 0.025;
     if (h.estado === 'livre' && h.noChao && Math.abs(h.vx) < 10 && !(h.amassa > 0)) sy = 1 + Math.sin(tempo * 2.1) * 0.012;
     if (h.estado === 'livre') { if (h.amassa > 0) { sx = 1 + h.amassa * 0.1; sy = 1 - h.amassa * 0.12; } else if (!h.noChao && h.vy < -300) { sx = 0.96; sy = 1.05; } }
+    const kc = J.crianca ? J.crianca() : 1; if (kc < 1) { const e = 0.7 + 0.3 * (kc - 0.55) / 0.45; sx *= e; sy *= e; }
     const treme = h.estado === 'carga' ? (Math.random() - 0.5) * (h.cheia ? 2 : 1) : 0;
     if (h.estado !== 'morto') sombra(h.x, h.y, 14);
-    const arma = ['golpe', 'forte', 'carga', 'livre', 'dor'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
+    const inv = J.save.inv, arma = h.estado === 'cava' ? (inv.pa_ferro > 0 ? 'pa_ferro' : 'pa') : h.estado === 'minera' ? (inv.picareta_ferro > 0 ? 'picareta_ferro' : 'picareta') : ['golpe', 'forte', 'carga', 'livre', 'dor'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
     const k = h.dur ? h.t / h.dur : 0;
     let giro = 0; // a arma acompanha o arco do golpe
     if (h.estado === 'golpe' && h.dirGolpe === 'frente' && !h.ficha.arma.estoca) { const an = h.pg ? h.pg.a : 'golpe1'; if (an === 'golpe1' && k > 0.24 && !(h.final && h.ficha.arma.per === 'lamina')) giro = -70 + Math.min(1, (k - 0.24) / 0.25) * 90; if (an === 'golpe2' && k > 0.24) giro = 70 - Math.min(1, (k - 0.24) / 0.25) * 90; }
@@ -457,6 +459,7 @@
     const tp = e.T; let im = img['m_' + tp.spr], mt = A2.monstros[tp.spr], chv = tp.spr; if (!im) return;
     if (e.x < cam.x - 120 || e.x > cam.x + D.VW + 120) return;
     let q = 0, sx = 1, sy = 1, al = 1, oy = 0;
+    if (e.veterano && e.vivo) { const k = 0.5 + 0.5 * Math.sin(tempo * 3 + e.x); brilhos.push([e.x, e.y - e.h * 0.55, 40 + e.h * 0.4, '255,80,50', 0.25 + 0.2 * k]); if (Math.random() < 0.05) J.poe({ tipo: 'brasa', x: e.x + (Math.random() - 0.5) * e.w, y: e.y - Math.random() * e.h, vx: 0, vy: -30, vida: 0.8, max: 0.8, cor: '#ff6a40', tam: 1.2 }); }
     const prep = e.prepDur || tp.prep;
     if (e.estado === 'morto') { q = e.t < 0.18 ? 6 : 7; al = Math.min(1, ((tp.chefe ? 3 : 1.8) - e.t) / 0.6); }
     else if (e.estado === 'caido') { q = e.t < 1.3 ? 7 : 4; }
@@ -591,6 +594,13 @@
       for (let y = a.y0 - 8; y > a.y1 + 4; y -= 7) { g.fillStyle = '#1a2a18'; g.fillRect(Math.round(a.x - 4 + Math.sin(y * 0.3) * 2), Math.round(y), 2, 5); g.fillStyle = '#4a7a3a'; g.fillRect(Math.round(a.x - 3 + Math.sin(y * 0.3) * 2), Math.round(y), 1, 4); }
       if (Math.abs(h.x - a.x) < 80 && h.y > a.y1 + 20) { const k = 0.5 + 0.5 * Math.sin(tempo * 3); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe2a0'; g.globalAlpha = 0.5 * k; g.fillRect(Math.round(a.x - 1), Math.round(a.y1 - 20 - k * 4), 3, 3); g.fillRect(Math.round(a.x - 3), Math.round(a.y1 - 18 - k * 4), 7, 1); g.restore(); }
       peca('ponte' in (A2.props || {}) ? 'lenha' : 'lenha', a.ninho, a.y1 + 4, { e: 0.4 }); brilhos.push([a.ninho, a.y1 - 6, 36, '255,226,160', 0.22]);
+    }
+    for (const c of E.cordas || []) { if (c.x < x0 || c.x > x1) continue; const bal = (y) => Math.sin(tempo * 1.4 + c.x * 0.1) * (y - c.y1) * 0.012;
+      // estaca na beira e a corda descendo, com nós
+      g.fillStyle = '#1a120c'; g.fillRect(Math.round(c.x + c.lado * 7) - 2, Math.round(c.y1) - 10, 5, 12); g.fillStyle = '#7a5a36'; g.fillRect(Math.round(c.x + c.lado * 7) - 1, Math.round(c.y1) - 9, 3, 10);
+      g.strokeStyle = '#120c08'; g.lineWidth = 3; g.beginPath(); g.moveTo(c.x + c.lado * 7, c.y1 - 6); g.quadraticCurveTo(c.x + c.lado * 2, c.y1 - 4, c.x, c.y1); for (let y = c.y1; y <= c.y0 - 4; y += 6) g.lineTo(c.x + bal(y), y); g.stroke();
+      g.strokeStyle = '#b08a54'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.x + c.lado * 7, c.y1 - 6); g.quadraticCurveTo(c.x + c.lado * 2, c.y1 - 4, c.x, c.y1); for (let y = c.y1; y <= c.y0 - 4; y += 6) g.lineTo(c.x + bal(y), y); g.stroke();
+      for (let y = c.y1 + 14; y < c.y0 - 6; y += 16) { g.fillStyle = '#d0aa70'; g.fillRect(Math.round(c.x + bal(y)) - 1, Math.round(y), 3, 2); }
     }
     for (const m of E.montes) { if (m.x < x0 || m.x > x1) continue; const R = regiao(), cv = s.cavados && s.cavados[m.id]; if (cv) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.ellipse(m.x, m.y + 1, 10, 3, 0, 0, 7); g.fill(); continue; } g.fillStyle = 'rgb(' + R.terra.map((v) => v + 26).join(',') + ')'; g.beginPath(); g.ellipse(m.x, m.y + 1, 12, 5, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgb(' + R.terra.map((v) => v + 46).join(',') + ')'; for (let i = 0; i < 5; i++) g.fillRect(Math.round(m.x - 8 + hash(m.tx + i) * 16), Math.round(m.y - 2 - hash(m.tx * 3 + i) * 3), 2, 1); const k = Math.max(0, Math.sin(tempo * 2.2 + m.x)); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = k; g.fillStyle = '#ffe9b0'; g.fillRect(Math.round(m.x + 3), Math.round(m.y - 8), 1, 3); g.fillRect(Math.round(m.x + 2), Math.round(m.y - 7), 3, 1); g.restore(); }
     for (const v of E.veios) { if (v.x < x0 || v.x > x1) continue; const usado = s.minados && s.minados[v.id] > s.dia - 3, c1 = v.prata ? '#dfe8f0' : '#d8904a', c2 = v.prata ? '#8a9aa8' : '#7a4a24'; for (let i = 0; i < 5; i++) { const px = Math.round(v.x - v.d * (2 + hash(i + v.y) * 9)), py = Math.round(v.y - 8 + hash(i * 7 + v.x) * 16); g.fillStyle = '#0a0806'; g.fillRect(px - 1, py - 1, 4, 4); g.fillStyle = usado ? '#3a3430' : c2; g.fillRect(px, py, 3, 3); if (!usado) { g.fillStyle = c1; g.fillRect(px, py, 2, 1); } } if (!usado) { const k = Math.max(0, Math.sin(tempo * 2.6 + v.y)); brilhos.push([v.x, v.y, 22, v.prata ? '200,220,240' : '255,170,90', 0.3 * k]); } }

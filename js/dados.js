@@ -16,7 +16,8 @@
     punho: { nome: 'Punhos', dano: 8, alcance: 30, altura: 34, tempo: 0.27, custo: 7, quebra: 0.7, per: 'punho', desc: 'Barro duro. É o que você tem.' },
     porrete: { nome: 'Porrete de galho', dano: 13, alcance: 42, altura: 48, tempo: 0.36, custo: 10, quebra: 1.5, per: 'porrete', desc: 'Pesado e torto. Abala quem leva.' },
     faca: { nome: 'Faca de pedra', dano: 11, alcance: 32, altura: 34, tempo: 0.22, custo: 6, quebra: 0.6, per: 'lamina', critico: 0.18, desc: 'Rápida. Às vezes acha a carne certa.' },
-    machado: { nome: 'Machado de pedra', dano: 20, alcance: 44, altura: 52, tempo: 0.46, custo: 15, quebra: 2, per: 'machado', desc: 'Lento, mas parte osso.' },
+    machado: { nome: 'Machadinha de pedra', dano: 20, alcance: 44, altura: 52, tempo: 0.46, custo: 15, quebra: 2, per: 'machado', desc: 'Pedra amarrada com fibra. Rústica, mas parte osso.' },
+    machado_osso: { nome: 'Machado de osso', dano: 27, alcance: 46, altura: 52, tempo: 0.45, custo: 15, quebra: 2.4, per: 'machado', critico: 0.08, desc: 'Lâmina de queixada e presas na nuca. Rasga onde bate.' },
     lanca: { nome: 'Lança de pedra', dano: 15, alcance: 62, altura: 22, tempo: 0.36, custo: 11, quebra: 1, per: 'lanca', estoca: true, desc: 'Mantém a fome dos outros longe.' },
     arco: { nome: 'Arco de galho', dano: 17, alcance: 30, altura: 30, tempo: 0.5, custo: 10, quebra: 0.8, per: 'arco', tiro: true, desc: 'Gasta flechas. Segure para mirar mais forte.' },
     osso_clava: { nome: 'Clava de osso', dano: 22, alcance: 46, altura: 50, tempo: 0.4, custo: 13, quebra: 2, per: 'porrete', desc: 'O osso de um bate no outro.' },
@@ -24,7 +25,13 @@
     espada: { nome: 'Espada rude', dano: 26, alcance: 50, altura: 52, tempo: 0.34, custo: 11, quebra: 1.4, per: 'espada', critico: 0.1, desc: 'A primeira espada do mundo.' },
     adaga_presa: { nome: 'Adaga de presa', dano: 14, alcance: 34, altura: 34, tempo: 0.2, custo: 6, quebra: 0.7, per: 'lamina', critico: 0.2, veneno: 4, desc: 'A presa ainda pinga. Quem leva fica envenenado.' },
     lanca_prata: { nome: 'Lança de prata', dano: 27, alcance: 66, altura: 24, tempo: 0.35, custo: 12, quebra: 1.3, per: 'lanca', estoca: true, critico: 0.08, desc: 'Atravessa casca e armadura.' , fura: true },
-    machado_ferro: { nome: 'Machado de ferro', dano: 36, alcance: 48, altura: 54, tempo: 0.46, custo: 16, quebra: 3, per: 'machado', desc: 'Derruba árvore e chefe.' },
+    machado_ferro: { nome: 'Machado de guerra', dano: 36, alcance: 50, altura: 56, tempo: 0.46, custo: 16, quebra: 3, per: 'machado', desc: 'Ferro barbado, feito para gente e não para árvore.' },
+    machado_prata: { nome: 'Machado duplo de prata', dano: 47, alcance: 54, altura: 60, tempo: 0.48, custo: 17, quebra: 3.6, per: 'machado', fura: true, desc: 'Duas lâminas. Atravessa casca e armadura.' },
+    maca_ferro: { nome: 'Maça de ferro', dano: 33, alcance: 46, altura: 50, tempo: 0.4, custo: 14, quebra: 3.2, per: 'porrete', desc: 'Flanges de ferro. Quebra a guarda de qualquer um.' },
+    espada_osso: { nome: 'Espada de osso serrilhada', dano: 20, alcance: 48, altura: 50, tempo: 0.34, custo: 10, quebra: 1.2, per: 'espada', critico: 0.1, desc: 'A primeira lâmina longa, de osso afiado na pedra.' },
+    espada_prata: { nome: 'Lâmina de prata', dano: 38, alcance: 54, altura: 54, tempo: 0.32, custo: 11, quebra: 1.6, per: 'espada', critico: 0.14, desc: 'Leve e fria. Brilha quando corta.' },
+    arpao: { nome: 'Arpão de presa', dano: 22, alcance: 66, altura: 22, tempo: 0.36, custo: 11, quebra: 1.1, per: 'lanca', estoca: true, veneno: 3, desc: 'Farpado. Quem leva sangra e fica envenenado.' },
+    arco_osso: { nome: 'Arco de chifre', dano: 25, alcance: 30, altura: 30, tempo: 0.46, custo: 10, quebra: 0.9, per: 'arco', tiro: true, desc: 'Osso e tendão: a flecha vai mais forte e mais longe.' },
   };
   // ---------- jeito de cada arma ----------
   // passo do combo: a movimento, d dano, t tempo, v avanço, q abalo, c custo, f golpe forte; pesado: o golpe carregado
@@ -45,6 +52,11 @@
     pele: { nome: 'Roupa de pele de cobra', def: 0.2, vigor: 30, vida: 10, rola: 0.72, veneno: 0.5, desc: 'Leve e escorregadia: a esquiva gasta menos e o veneno dura metade.' },
     osso: { nome: 'Armadura de osso', def: 0.36, vigor: 0, vida: 40, firme: true, desc: 'Pesada. Golpes não interrompem o seu ataque forte e a dor passa rápido.' },
     prata: { nome: 'Couraça de prata', def: 0.46, vigor: 15, vida: 45, volta: 0.2, desc: 'Quem bate em você de perto leva de volta um quinto do golpe.' },
+    peles: { nome: 'Manto de peles', def: 0.3, vigor: 15, vida: 30, desc: 'Couro grosso e osso nos ombros. Os bichos demoram a sentir seu cheiro.' },
+    casca: { nome: 'Couraça de casca', def: 0.34, vigor: 25, vida: 20, mare: true, desc: 'Casca de caranguejo costurada. A maré não deixa você lento.' },
+    ferro: { nome: 'Cota de ferro', def: 0.42, vigor: 5, vida: 35, firme: true, desc: 'Argolas de ferro velho. Pesada, mas o ataque forte não para.' },
+    caco: { nome: 'Armadura de cacos', def: 0.4, vigor: 10, vida: 40, fogo: 0.5, desc: 'Barro queimado em escamas. O fogo queima metade.' },
+    placas: { nome: 'Placas da máquina', def: 0.52, vigor: 20, vida: 55, volta: 0.12, desc: 'Metal liso dos antigos. Devolve parte do golpe de quem bate de perto.' },
   };
 
   // ---------- receitas ----------
@@ -66,6 +78,18 @@
     { id: 'prata', tipo: 'roupa', custo: { prata: 6, couro: 5, ferro: 4 }, oficio: 6 },
     { id: 'adaga_presa', tipo: 'arma', custo: { presa: 6, pele: 3, osso: 2 }, oficio: 3 },
     { id: 'lanca_prata', tipo: 'arma', custo: { prata: 4, galho: 3, couro: 2 }, oficio: 5 },
+    { id: 'machado_osso', tipo: 'arma', custo: { osso: 6, presa: 3, fibra: 3 }, oficio: 2 },
+    { id: 'espada_osso', tipo: 'arma', custo: { osso: 8, couro: 1, fibra: 2 }, oficio: 2 },
+    { id: 'maca_ferro', tipo: 'arma', custo: { ferro: 5, osso: 2, couro: 1 }, oficio: 4 },
+    { id: 'arpao', tipo: 'arma', custo: { presa: 5, casca: 2, galho: 3, fibra: 3 }, oficio: 4 },
+    { id: 'arco_osso', tipo: 'arma', custo: { osso: 5, couro: 2, fibra: 4 }, oficio: 4 },
+    { id: 'espada_prata', tipo: 'arma', custo: { prata: 6, ferro: 3, couro: 2 }, oficio: 6 },
+    { id: 'machado_prata', tipo: 'arma', custo: { prata: 7, ferro: 5, couro: 3, placa: 1 }, oficio: 7 },
+    { id: 'peles', tipo: 'roupa', custo: { couro: 8, osso: 4, fibra: 4 }, oficio: 3 },
+    { id: 'casca', tipo: 'roupa', custo: { casca: 8, couro: 3, fibra: 6 }, oficio: 4 },
+    { id: 'ferro', tipo: 'roupa', custo: { ferro: 10, couro: 4 }, oficio: 5 },
+    { id: 'caco', tipo: 'roupa', custo: { caco: 12, couro: 4, fibra: 6 }, oficio: 5 },
+    { id: 'placas', tipo: 'roupa', custo: { placa: 8, prata: 3, couro: 4 }, oficio: 7 },
     { id: 'orelhas', tipo: 'amuleto', custo: { orelha: 10, fibra: 4 } },
     { id: 'presas', tipo: 'amuleto', custo: { presa: 8, fibra: 4 } },
     { id: 'escama', tipo: 'amuleto', custo: { prata: 3, pele: 4 } },
@@ -86,6 +110,7 @@
     olho: { nome: 'Olho de pedra', desc: 'Chão oco e baús brilham quando você chega perto. Só se acha.', achado: true },
     raiz: { nome: 'Nó de raiz', desc: 'A fome cai 40% mais devagar. Só se acha.', achado: true },
   };
+  Object.assign(C.MAT, { casca: 'Casca de caranguejo', caco: 'Caco queimado', placa: 'Placa da máquina' });
   C.MAT.curativo = 'Curativo';
   C.COMER.curativo = { vida: 55, fome: 0, cura: true };
   C.MAT.peixe = 'Peixe'; C.COMER.peixe = { fome: 26, vida: 10 }; C.MAT.vara = 'Vara de pescar';
@@ -262,4 +287,8 @@
     fogo: ['Descansar no fogo cura e guarda o caminho. Mas os bichos voltam.', 'Descansar no fogo cura. Mas os bichos voltam.'],
     caminhos: ['Quatro caminhos. Cada um tem seu dono, e você pode voltar.', 'Quatro caminhos. Cada um tem seu dono, e você pode voltar.'],
   };
+  // os donos dos caminhos batem mais forte e cambaleiam menos que os bichos comuns
+  for (const k in C.TIPOS) { const t = C.TIPOS[k]; if (t.chefe && !t.duro) { t.duro = 1; t.dano = Math.round(t.dano * 1.25); t.firme = Math.round(t.firme * 1.3); } }
+  // cada área dá o material da sua roupa
+  for (const k in C.TIPOS) { const t = C.TIPOS[k], m = { mare: 'casca', barro: 'caco', mutante: 'placa' }[t.esp]; if (m && t.cai && !t.cai[m]) t.cai[m] = t.chefe ? 4 : t.esp === 'mutante' ? 0.4 : 0.6; }
 })();
