@@ -180,7 +180,7 @@ canvas.bicho { image-rendering: pixelated; flex: none; width: 54px; height: 46px
 
 @media (max-height: 520px) {
   #morte { gap: 2px; } #morte h1 { font-size: 26px; } #morte-sub { margin: 0 0 4px; font-size: 15px; } #morte-corpo { width: min(94vw, 760px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; align-items: center; } #morte-corpo .ficha { grid-row: span 5; margin: 0; font-size: 15px; }
-  .painel { height: calc(100vh - 14px); width: calc(100vw - 14px - var(--sai) - var(--sae)); border-width: 14px; border-image-width: 24px; } .painel.estreito { height: auto; width: min(94vw, 520px); padding: 2px 6px; gap: 6px; }
+  .painel { height: calc(100vh - 14px); height: calc(100dvh - 14px); width: calc(100vw - 14px - var(--sai) - var(--sae)); border-width: 14px; border-image-width: 24px; } .painel.estreito { height: auto; width: min(94vw, 520px); padding: 2px 6px; gap: 6px; }
   #m-abas { width: 62px; padding-right: 3px; gap: 1px; } #m-abas button { flex-direction: column; gap: 0; padding: 3px 2px; min-height: 42px; font-size: 9.5px; text-align: center; border-radius: 4px; } #m-abas .ico { --s: 24px; }
   .m-dir { padding-left: 8px; } .m-dir h1 { font-size: 16px; display: inline; } .m-dir header small { margin-left: 10px; font-size: 12px; } .m-dir header { margin-bottom: 4px; padding-bottom: 2px; align-items: center; } #m-fechar { width: 34px; height: 34px; margin: -3px 0 -2px; } #m-fechar .ico { --s: 20px; } #m-corpo { gap: 5px; font-size: 15px; }
   .veste { padding: 2px 6px; gap: 8px; } .boneco { width: 56px; height: 50px; } .boneco canvas { width: 66px; height: 66px; margin-bottom: -5px; } .v-vaga { width: 48px; height: 48px; } .v-vaga small { display: none; } .v-vaga .ic { width: 30px; height: 30px; } .v-vaga .ico { --s: 30px; } .veste .numeros { grid-template-columns: repeat(6, 1fr); gap: 3px; } .numeros > div { padding: 2px 5px; } .numeros small { font-size: 10.5px; } .numeros b { font-size: 13px; }
@@ -221,3 +221,7 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 .cartao.atual { box-shadow: inset 0 0 0 1px #000, inset 0 0 0 2px #c88a40; } .cartao .c-sub { font-size: 12.5px; color: var(--fraco); margin: 2px 0 4px; }
 #h-corpo { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; } #h-corpo b { font: 600 10.5px Cinzel, serif; padding: 1px 5px; border-radius: 3px; background: #00000088; letter-spacing: .03em; }
 #h-corpo .frio { color: #9fd8ff; } #h-corpo .molhado { color: #8fb8e0; } #h-corpo .sede { color: #e8c070; }
+/* aviso do iPhone (o Safari não tem tela cheia para páginas) */
+.aviso-ios { position: fixed; right: calc(10px + var(--sai)); top: calc(10px + var(--sat)); z-index: 5; max-width: min(300px, 32vw); padding: 8px 12px; background: #0c0809d8; border: 1px solid #6a4a2a; border-radius: 6px; text-align: left; }
+.aviso-ios b { display: block; font: 700 14px Cinzel, serif; color: #ffd890; } .aviso-ios p { margin: 3px 0 6px; font-size: 12.5px; line-height: 1.3; color: #e8dcc0; }
+.aviso-ios .fecha-ios { min-height: 30px; padding: 2px 12px; font-size: 13px; } .aviso-ios.pequeno p { display: none; }

@@ -9,7 +9,16 @@
   const TELAS = ['titulo', 'nasce', 'menu', 'fogo', 'morte', 'batiza'];
   function mostra(id) { for (const t of TELAS) $(t).hidden = t !== id; $('hud').hidden = !['jogo', 'menu', 'fogo', 'morte', 'batiza'].includes(modo) || modo === 'morte'; $('toque').hidden = !(toque && modo === 'jogo'); document.body.dataset.modo = modo; solta(); }
   function solta() { for (const k in J.ent) J.ent[k] = 0; }
-  function telaCheia() { if (!toque || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* sem tela cheia */ } }
+  // iPhone: o Safari não deixa página comum ficar em tela cheia; só o jogo instalado pela Tela de Início abre sem barras
+  const ehIphone = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && screen.width < 600);
+  const instalado = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  function avisoIphone(m) {
+    if (!ehIphone || instalado()) return; let fechou = false; try { fechou = localStorage.getItem('first_aviso_iphone') === '1'; } catch (e) { /* nada */ }
+    const b = el('div', 'aviso-ios'); b.append(el('b', '', 'Tela cheia no iPhone'), el('p', '', 'O Safari não deixa jogos ocuparem a tela toda. Para jogar sem as barras: toque em Compartilhar (o quadrado com a seta), depois em "Adicionar à Tela de Início", e abra o FIRST pelo ícone novo.'));
+    const x = el('button', 'fecha-ios', fechou ? 'Entendi' : 'Agora não'); x.onclick = () => { b.remove(); try { localStorage.setItem('first_aviso_iphone', '1'); } catch (e) { /* nada */ } }; b.append(x);
+    if (fechou) b.classList.add('pequeno'); m.append(b);
+  }
+  function telaCheia() { if (!toque || document.fullscreenElement || document.webkitFullscreenElement || instalado()) return; try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen, p = f && f.call(d); if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* sem tela cheia */ } }
   const el = UI.el;
   const botao = (txt, f, cls) => { const b = el('button', cls, txt); b.onclick = () => { if (window.Som) Som.ligar(); som('abrir', 0.4, 1.3); UI.vibra(8); f(); }; return b; };
 
@@ -31,6 +40,7 @@
       if (ult) m.append(botao('Acordar como ' + ult.nome, () => acordaComo(ult.nome), 'ir'));
       m.append(botao(ult ? 'Acordar com outro nome' : 'Nascer', () => nascer(true), ult ? '' : 'ir'), botao('Ver a abertura', () => nascer(false)));
     } else m.append(botao('Nascer', () => nascer(false), 'ir'));
+    avisoIphone(m);
     const mem = J.memorias(), l = $('memorias'); l.innerHTML = '';
     if (mem.length) { l.append(el('h3', '', 'Os que vieram antes')); for (const x of mem.slice(0, 4)) l.append(el('p', '', x.nome + (x.titulo ? ', ' + x.titulo : '') + ' · ' + Math.max(1, Math.round(x.tempo / 60)) + ' min · ' + x.mortes + ' mortes')); }
   }
