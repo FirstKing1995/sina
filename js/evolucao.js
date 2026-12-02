@@ -79,8 +79,12 @@
   // a cada 40 mortes de uma espécie ela aprende: +8% de vida e golpe, e chance de mandar um veterano
   J.evoEspecie = (esp) => Math.min(5, Math.floor(((J.save && J.save.mortes[esp]) || 0) / 40));
   C.EVO_NOMES = ['comuns', 'atentos', 'astutos', 'endurecidos', 'veteranos', 'lendários'];
+  // o jeito de cada um (ideia do Immersify, do GTA): covarde foge ferido, bravo bate mais e não recua
   J.aoNascer = function (e) {
-    const tp = e.T; if (tp.chefe || e.chamado || !J.save) return;
+    const tp = e.T; if (tp.chefe || !J.save) return;
+    const r = Math.random(); e.jeito = r < 0.22 ? 'covarde' : r < 0.4 ? 'bravo' : 'comum';
+    if (e.jeito === 'covarde') e.foge = 0.35; else if (e.jeito === 'bravo') { e.forca = (e.forca || 1) * 1.12; e.firmeza = (e.firmeza || 0) + 1; }
+    if (e.chamado) return;
     const n = J.evoEspecie(tp.esp); if (!n) return;
     e.hp = e.hpMax = Math.round(e.hpMax * (1 + n * 0.08)); e.forca = 1 + n * 0.08;
     if (Math.random() < n * 0.05) { e.veterano = true; e.hp = e.hpMax = Math.round(e.hpMax * 1.45); e.forca *= 1.2; e.esc = (e.esc || 1) * 1.12; e.firmeza = (e.firmeza || 0) + 3; }
@@ -88,6 +92,8 @@
   // conhecimento do caderno: 1 descrição, 4 hábitos, 10 fraqueza e +8% de dano, 25 números e +20% de espólio, 50 domínio e +8% de dano a mais
   C.SABER = [[1, 'Visto', 'o que é'], [4, 'Hábitos', 'como luta'], [10, 'Fraqueza', '+8% de dano nele'], [25, 'Estudado', 'vida, golpe e o que derruba; +20% de material dele'], [50, 'Dominado', '+8% de dano a mais nele']];
   J.aoMorrerInimigo = function (e) {
+    // quem vê um companheiro cair fica alerta; o covarde pode fugir na hora
+    for (const o of J.inimigos) if (o !== e && o.vivo && !o.T.chefe && Math.abs(o.x - e.x) < 240 && Math.abs(o.y - e.y) < 120) { if (o.estado === 'vaga') { o.estado = 'persegue'; o.t = 0; } if (o.jeito === 'covarde' && !o.fugiu && Math.random() < 0.45) { o.fugiu = true; o.estado = 'foge'; o.t = 0.5; } }
     const n = (J.save.abates[e.tipo] || 0), extra = (n >= 25 ? 0.2 : 0) + (J.marco('coleta', 10) ? 0.15 : 0) + (e.veterano ? 1 : 0);
     if (!extra || !e.T.cai) return;
     for (const m in e.T.cai) if (Math.random() < extra * (e.T.cai[m] >= 1 ? 1 : e.T.cai[m])) J.restos.push({ m, x: e.x, y: e.y - e.h / 2, vx: (Math.random() - 0.5) * 140, vy: -200, w: 6, h: 8, t: 0 });

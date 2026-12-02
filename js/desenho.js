@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=32' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=33' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -106,10 +106,25 @@
       }
     }
     raios(R); if (D.vivo) D.vivo.fundo(g, D.dt || 0);
+    colossos(R); nevoa(R, 0.28);
     camadaArvores(0.34, 0.6, 150, 0.5, 11);
     nevoa(R, 0.34);
     camadaArvores(0.58, 0.34, 210, 0.85, 29);
     nevoa(R, 0.2);
+  }
+  // colossos: restos gigantes ao longe (ossada, estátua, torre) que contam que houve alguém antes. Bem raros e sumindo na névoa.
+  const COLOSSOS = { floresta: ['estatua', 'costela'], lobos: ['costela', 'costela', 'estatua'], cobras: ['estatua', 'costela'], zumbis: ['mausoleu', 'torre'], goblins: ['torre', 'costela'], vale: ['estatua'], mangue: ['costela', 'estatua'], ruinas: ['estatua', 'estatua', 'torre'], forno: ['torre'] };
+  function colossos(R) {
+    const l = COLOSSOS[F.atual.regiao]; if (!l || !img.marcos || !A2.marcos || F.atual.id.startsWith('covil')) return;
+    const par = 0.2, passo = 1100, off = cam.x * par, i0 = Math.floor(off / passo) - 1; D.colN = 0;
+    for (let i = i0; i <= i0 + Math.ceil(D.VW / passo) + 1; i++) {
+      const r1 = hash(i * 31 + 7), r2 = hash(i * 17 + 3); if (r1 < 0.25) continue;
+      const n = l[Math.floor(r2 * l.length)], p = A2.marcos[n]; if (!p) continue;
+      const t = guarda('col' + n + R.nevoa, p[2], p[3], (q, w, h) => { q.drawImage(img.marcos, p[0], p[1], w, h, 0, 0, w, h); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(' + R.nevoa.split(',').map((v) => Math.round(v * 0.62)).join(',') + ',0.66)'; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; });
+      const e = (n === 'costela' ? 3.4 : n === 'mausoleu' ? 2.4 : 2.1) * (0.85 + r1 * 0.3), w = Math.round(p[2] * e), h = Math.round(p[3] * e);
+      const x = Math.round(i * passo - off + r2 * 500), y = Math.round(D.VH * 0.8 - (cam.y - 190) * par * 0.3) + (n === 'costela' ? 30 : 0);
+      if (x + w / 2 > 0 && x - w / 2 < D.VW) D.colN++; g.globalAlpha = 0.9; if (r2 > 0.5) { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(t, -w / 2, y - h, w, h); g.restore(); } else g.drawImage(t, x - w / 2, y - h, w, h); g.globalAlpha = 1;
+    }
   }
   function camadaArvores(par, forca, passo, esc, sem) {
     const R = regiao(), off = cam.x * par, i0 = Math.floor(off / passo) - 2;
@@ -136,6 +151,23 @@
   }
   // neblina rasteira: uma faixa fina que respira na altura dos pés (cemitério, alagado, vale, serra)
   const NEB = { forno: 0.14, mangue: 0.3, zumbis: 0.32, cobras: 0.26, vale: 0.16, lobos: 0.14, minas: 0.12 };
+  // neve que se acumula: cada ponto do chão tem um estágio (hash); fica branco quando a neve passa dele. Derrete devagar.
+  let neveK = 0, neveArea = null;
+  function neveChao(A, ox, dt) {
+    const alvo = A.regiao === 'lobos' ? 0.3 + 0.7 * (J.cl ? J.cl('neve') : 0) : 0;
+    if (neveArea !== A.id) { neveArea = A.id; neveK = alvo; }
+    neveK += (alvo - neveK) * Math.min(1, (dt || 0) / (alvo > neveK ? 30 : 60)); if (neveK < 0.02) return;
+    const x0 = Math.max(1, Math.floor(ox / T)), x1 = Math.min(A.W - 2, Math.ceil((ox + D.VW) / T));
+    for (let tx = x0; tx <= x1; tx++) {
+      const y = A.topo[tx] * T; if (A.escuros.some((q) => tx * T > q.x0 && tx * T < q.x1)) continue;
+      for (let px = 0; px < T; px += 2) {
+        const k = hash(tx * 16 + px + 7), e = neveK * 1.25 - k; if (e <= 0) continue;
+        const alt = Math.min(4, 1 + Math.floor(e * 6)); g.fillStyle = '#e8eef6'; g.fillRect(tx * T + px, y - alt + 1, 2, alt); g.fillStyle = '#b8c4d4'; g.fillRect(tx * T + px, y, 2, 1);
+      }
+      // beiradas: neve escorre um pouco no degrau
+      if (neveK > 0.5 && A.topo[tx + 1] > A.topo[tx]) { g.fillStyle = '#dfe6f0'; g.fillRect(tx * T + T - 2, y, 2, Math.min(6, (A.topo[tx + 1] - A.topo[tx]) * 3)); }
+    }
+  }
   function neblinaChao(A, ox) {
     const R = regiao(), k = NEB[A.regiao]; if (!k) return;
     const t = guarda('nch' + R.nevoa, 2, 32, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(' + R.nevoa + ',0)'); gr.addColorStop(0.7, 'rgba(' + R.nevoa + ',1)'); gr.addColorStop(1, 'rgba(' + R.nevoa + ',0.5)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
@@ -352,14 +384,34 @@
     if (Math.abs(h.vx) > 16) return ['correr', Math.floor(h.andou / 13.5) % 8];
     const c = tempo % 4; return ['parado', c < 1.4 ? 0 : c < 2.1 ? 1 : c < 3.2 ? 3 : 1];
   }
+  // o corpo muda a cada reino: a folha de pele do reino (carregada só quando precisa) e o cabelo que cresce
+  const PELE = { brasa: 'brasa', ferro: 'ferro', ruina: 'ruina', estrela: 'ruina', semideus: 'ruina', divino: 'ruina' }, CABELO = { barro: 0, brasa: 6, ferro: 12, ruina: 18, estrela: 24, semideus: 30, divino: 34 }, pedida = {};
+  let reinoT = -1, reinoV = 'barro';
+  const reinoAgora = () => { if (tempo - reinoT > 1 || tempo < reinoT) { reinoT = tempo; reinoV = J.reino && J.save ? J.reino().R.id : 'barro'; } return reinoV; };
+  function folhaHeroi(roupa) {
+    const base = img['h_' + roupa] || img.h_barro, p = PELE[reinoAgora()]; if (!p) return base;
+    const k = 'h_' + roupa + '_' + p; if (img[k]) return img[k];
+    if (!pedida[k]) { pedida[k] = 1; carregaImg('assets/barro/' + roupa + '_' + p + '.png').then((i) => { if (i) img[k] = i; }); }
+    return base;
+  }
+  function cabelo(q, k) {
+    const L = CABELO[reinoAgora()], c = B.cabeca && B.cabeca[k]; if (!L || !c) return;
+    const x0 = c[0] - 50 - 1, y0 = c[1] - PE + 3, ba = Math.sin(tempo * 2.2) * Math.min(3, L * 0.12);
+    for (let i = 0; i < L; i++) {
+      const w = Math.max(2, Math.round(6 - (i / L) * 4)), dx = Math.round(-2 - i * 0.34 + ba * (i / L));
+      q.fillStyle = '#0c0806'; q.fillRect(x0 + dx - 1, y0 + i, w + 2, 1);
+      q.fillStyle = i % 5 === 0 ? '#4a3020' : '#2a1a10'; q.fillRect(x0 + dx, y0 + i, w, 1);
+    }
+  }
   function quadroHeroi(q, roupa, anim, n, x, y, o) {
-    const im = img['h_' + roupa] || img.h_barro, a = B.anims[anim]; if (!im || !a) return;
+    const im = folhaHeroi(roupa), a = B.anims[anim]; if (!im || !a) return;
     const k = a[0] + Math.min(a[1] - 1, n), sx = (k % B.cols) * B.q, sy = Math.floor(k / B.cols) * B.q;
     q.save(); q.translate(Math.round(x), Math.round(y)); q.scale((o && o.dir) || 1, 1);
     if (o && o.sx) q.scale(o.sx, o.sy);
     const arma = o && o.arma, est = arma && C.ARMAS[arma] && C.ARMAS[arma].estoca, tab = est ? MAO_LANCA : MAO, m = arma && tab[anim] && tab[anim][Math.min(tab[anim].length - 1, n)];
     const poeArma = () => { const p = A2.armas && A2.armas[arma]; if (!p) return; q.save(); q.translate(m[0] - 50, m[1] - PE); q.rotate(((m[2] + (o.giro || 0)) * Math.PI) / 180); const pg = A2.pega && A2.pega[arma], pega = est ? m[4] : pg ? pg[0] : 5; q.drawImage(img.armas, p[0], p[1], p[2], p[3], -pega, -(pg ? pg[1] : Math.round(p[3] / 2)), p[2], p[3]); q.restore(); };
     if (m && m[3]) poeArma();
+    if (!(o && o.sil) && !['prata', 'placas', 'ferro', 'couro', 'peles'].includes(roupa)) cabelo(q, k);
     q.drawImage((o && o.sil ? silhueta(im, o.sil, 'h' + roupa) : im), sx, sy, B.q, B.q, -50, -PE, B.q, B.q);
     if (m && !m[3]) poeArma();
     if (o && o.branco) { q.globalAlpha = o.branco; q.drawImage(silhueta(im, '#ffffff', 'h' + roupa), sx, sy, B.q, B.q, -50, -PE, B.q, B.q); }
@@ -964,6 +1016,7 @@
     for (const e of J.inimigos) if (e.vivo && e.estado !== 'caido') desenhaInimigo(e);
     for (const r of J.restos) { itemEm(g, r.m, Math.round(r.x - 8), Math.round(r.y - 14 + Math.sin(tempo * 4 + r.x) * 1.5), 0.5); brilhos.push([r.x, r.y - 6, 22, '255,236,180', 0.3]); }
     for (const r of J.rastro) { g.globalAlpha = (r.vida / r.max) * 0.5; quadroHeroi(g, J.save.roupa, r.anim, r.q, r.x, r.y, { dir: r.dir, sil: r.cor }); g.globalAlpha = 1; }
+    neveChao(A, ox, dt);
     desenhaPovo(); desenhaGente(); desenhaHum(); desenhaPet(); desenhaHeroi(h); desenhaLar(true);
     for (const b of J.balas) desenhaBala(b);
     for (const f of J.fx) if (f.tipo !== 'circulo') desenhaFx(f);

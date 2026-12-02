@@ -266,7 +266,7 @@
       if (e.T.chefe) J.apanhouDono(e); else J.apanhou(e, o.forte, aberto);
     }
     if (e.estado === 'vaga') { e.estado = 'persegue'; e.t = 0; J.alerta(e, 300); if (e.T.chefe) J.acordaChefe(e); }
-    if (e.T.foge && e.hp < e.hpMax * e.T.foge && !e.fugiu && Math.random() < 0.5) { e.fugiu = true; e.estado = 'foge'; e.t = 0.5; }
+    if ((e.foge || e.T.foge) && e.hp < e.hpMax * (e.foge || e.T.foge) && !e.fugiu && Math.random() < (e.foge ? 0.8 : 0.5)) { e.fugiu = true; e.estado = 'foge'; e.t = 0.5; }
     if (esp === 'lobo' && tem('lobo', 3) && e.hp < e.hpMax * 0.4 && !e.T.chefe) { e.estado = 'foge'; e.t = 0; }
     return true;
   }
