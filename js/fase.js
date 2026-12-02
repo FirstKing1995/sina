@@ -338,6 +338,19 @@
     covil_zumbis: () => covil('covil_zumbis', 'zumbis', 63, { id: 'carcereiro', b: 'zumbi', magia: 'folego' }, 'A Cripta Fechada', ['zumbis', 'covil']),
     covil_goblins: () => covil('covil_goblins', 'goblins', 64, { id: 'chefe', b: 'goblin', magia: 'tremor' }, 'O Fortim', ['goblins', 'covil']),
   };
+  // masmorras escondidas (ideia das masmorras do YUNG, do Minecraft): uma por caminho, atrás de um paredão oco
+  function masmorra(reg, sem) {
+    const base = F.area(reg), cont = {}; let elite = null;
+    for (const i of base.inimigos) { const T0 = window.Dados.TIPOS[i.t]; if (!T0 || T0.chefe) continue; cont[i.t] = (cont[i.t] || 0) + 1; if (!elite || T0.hp > window.Dados.TIPOS[elite].hp) elite = i.t; }
+    const l = Object.keys(cont).sort((a, b) => cont[b] - cont[a]), t1 = l[0] || 'lobo', t2 = l[1] || t1;
+    const o = Obra('secreta_' + reg, reg, 190, sem); o.a.nome = 'Passagem escondida';
+    o.plano(12).porta('volta', [reg, 'secreta'], 'Voltar pela passagem', 'caverna', -7); o.a.inicio = { x: 10 * T };
+    o.ondula(12).bicho(t1).bicho(t2, -7).plano(8).fogo('Brasa esquecida').plano(6);
+    o.gruta(28, () => { o.bicho(t1, -18).bicho(t1, -12).bicho(t2, -6); });
+    o.plano(10).bicho(elite || t1, -4).bicho(t2, -9).plano(16).bau(-6, { tesouro: true }).plano(12);
+    return teto(o.fim(), 11);
+  }
+  for (const [reg, sem] of [['floresta', 211], ['lobos', 212], ['cobras', 213], ['zumbis', 214], ['goblins', 215], ['minas', 216], ['mangue', 217], ['ruinas', 218], ['forno', 219], ['vale', 220]]) MONTA['secreta_' + reg] = () => masmorra(reg, sem);
   F.IDS = Object.keys(MONTA);
   F.area = (id) => areas[id] || (areas[id] = MONTA[id]());
   F.zonaEm = (x) => { const l = F.atual.zonas; let z = null; for (const q of l) if (x >= q.tx * T) z = q; return z; };

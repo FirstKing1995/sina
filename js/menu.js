@@ -30,7 +30,7 @@
   const icReceita = (r, t) => (r.tipo === 'amuleto' ? UI.item('a_' + r.id, t) : r.tipo === 'roupa' ? icRoupa(r.id, t) : r.id === 'isca' ? UI.ico('bigorna') : r.id === 'curativo' ? UI.item('trapo', t) : UI.item(r.id, t));
   const icMat = (m, t) => UI.item(m === 'curativo' ? 'trapo' : m, t);
   const ICPER = { punho: 'punho', porrete: 'porrete', lamina: 'lamina', espada: 'golpe', machado: 'machado', lanca: 'lanca', arco: 'arco', magia: 'olho', corpo: 'vida', folego: 'pulmao', pernas: 'perna', coleta: 'cesto', oficio: 'bigorna' };
-  const ICOBRA = { casa: 'casa', cercaE: 'escudo', cercaD: 'escudo', estacasE: 'espinhos', estacasD: 'espinhos', varal: 'comer', horta: 'cesto', curtume: 'braco', bau: 'bau', berco: 'familia', poco: 'gota', celeiro: 'fome', casario: 'casa', torre: 'alvo', arsenal: 'lanca', praca: 'taca' };
+  const ICOBRA = { moinho: 'engrenagem', casa: 'casa', cercaE: 'escudo', cercaD: 'escudo', estacasE: 'espinhos', estacasD: 'espinhos', varal: 'comer', horta: 'cesto', curtume: 'braco', bau: 'bau', berco: 'familia', poco: 'gota', celeiro: 'fome', casario: 'casa', torre: 'alvo', arsenal: 'lanca', praca: 'taca' };
 
   const guardaEscolha = {}; // aba -> o que estava escolhido
   let filtro = {};
@@ -107,8 +107,11 @@
           const m = it.v, K = C.COMER[m]; topoD(d, icMat(m, 64), C.MAT[m], s.inv[m] + ' na mochila');
           if (K) { num(d, [['Vida', '+' + (K.vida || 0)], ['Fome', '+' + (K.fome || 0)]].concat(K.cura ? [['Veneno', 'tira']] : [])); d.append(bt('Usar', () => { J.comer(m); pinta(); }, 'ir', 'comer')); }
           if (m === 'tocha') { d.append(bt(s.tochaAcesa ? 'Apagar (' + Math.ceil(s.tocha / 60) + ' min)' : 'Acender', () => { J.tocha(); pinta(); }, 'ir', 'tocha')); d.append(bt('Fincar no chão aqui', () => { if (J.fincaTocha()) voltar(); }, '', 'fogueira'), el('p', 'nota', 'Fica acesa para sempre neste lugar. Tecla B.')); }
+          if (m === 'acampa') d.append(bt('Montar acampamento aqui', () => { if (J.acampar()) voltar(); }, 'ir', 'fogueira'), el('p', 'nota', 'Só um acampamento por vez: montar outro desmancha o anterior.'));
+          if (m === 'cantil') d.append(el('p', '', 'Goles: ' + ((s.corpo && s.corpo.goles) || 0) + ' de 3. Enche sozinho na Clareira, no Vale e no Mangue.'));
           if (m === 'pa') d.append(el('p', '', 'Procure a terra fofa: um montinho de terra que brilha. Três batidas e o que estava enterrado sobe.'));
           if (m === 'picareta') d.append(el('p', '', 'Os veios brilham na cara dos barrancos. Quatro batidas e sai ferro, às vezes prata. Volta a dar depois de três dias.'));
+          const onde = J.ondeAcha ? J.ondeAcha(m) : []; if (onde.length) { d.append(el('h3', '', 'Onde achar')); for (const t of onde) d.append(el('p', 'nota', t)); }
           const us = C.RECEITAS.filter((r) => r.custo[m]); if (us.length) { d.append(el('h3', '', 'Serve para')); const g2 = el('div', 'serve'); for (const r of us) { const x = el('button', 'chip'); x.append(icReceita(r, 24), document.createTextNode(nomeR(r))); x.onclick = () => { guardaEscolha.criar = r.id; filtro.criar = 'tudo'; UI.aba('criar'); }; g2.append(x); } d.append(g2); }
         }
       });
@@ -143,7 +146,7 @@
       P('fogueira', 'Fogo', L.lenha > 0 ? Math.round(L.lenha) + ' h' : 'apagado', barra(L.lenha, 48)); P('familia', C.ESTAGIOS[J.estagio()], J.moradores().length + ' moradores · ' + J.familias().length + ' famílias'); if (L.celeiro && L.celeiro.n) P('fome', 'Celeiro', J.comidaPovo() + '/60', barra(J.comidaPovo(), 60));
       c.append(t);
       c.append(el('p', 'nota', (aqui ? 'Toda noite, às 21 h, alguém vem. Cerca segura, estaca fere, fogo aceso afasta uma onda. ' : 'Para construir e consertar, volte à Clareira do Rio. ') + J.faltaEstagio()));
-      const G = [['Teto', ['casa']], ['Defesa', ['cercaE', 'cercaD', 'estacasE', 'estacasD', 'torre', 'arsenal']], ['Sustento', ['varal', 'horta', 'curtume', 'bau', 'berco']], ['Vila', ['poco', 'celeiro', 'casario', 'praca']]];
+      const G = [['Teto', ['casa']], ['Defesa', ['cercaE', 'cercaD', 'estacasE', 'estacasD', 'torre', 'arsenal']], ['Sustento', ['varal', 'horta', 'curtume', 'bau', 'berco']], ['Vila', ['poco', 'celeiro', 'casario', 'moinho', 'praca']]];
       const grupos = G.map(([n, l]) => [n, l.map((id) => { const o = J.custoObra(id), n0 = id === 'casa' ? L.casa.n : (L[id] && L[id].n) || 0, hp = id === 'casa' ? L.casa.hp : L[id] ? L[id].hp : 0, ch = J.cheioObra(id); const nome = o ? (id === 'casa' && n0 ? o.nome : o.nome) : id === 'casa' ? C.CASAS[L.casa.n].nome : C.OBRAS[id].nome; return { id, o, n0, hp, ch, ico: () => UI.ico(ICOBRA[id]), nome, sub: n0 && ch > 1 && hp < ch ? 'Precisa de conserto: ' + Math.ceil(hp) + '/' + ch : !o ? 'Pronto' : o.trava ? 'Precisa de ' + o.trava.toLowerCase() : n0 ? (id === 'casa' ? 'Próxima melhoria' : 'Nível ' + n0 + ', dá para melhorar') : 'Por fazer', pode: J.podeObra(id), apagado: !!(o && o.trava) || !o, marca: !o ? 'certo' : o.trava ? 'cadeado' : null }; })]);
       const gente = [];
       if (s.hum) gente.push({ id: 'hum', g: 1, ico: () => UI.ico('vida'), nome: s.hum.nome, sub: J.lacoNome(s.hum.laco), txt: J.lacoNome(s.hum.laco) + (s.hum.onde === 'levada' ? ', levada para ' + nomeArea(s.hum.cativeiro) : s.hum.onde === 'segue' ? ', anda com você' : ', está no lar') + (s.hum.gravida ? '. Espera um filho.' : '.') });

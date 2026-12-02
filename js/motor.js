@@ -714,9 +714,11 @@
     J.treina('coleta', 4); avisa('oco', fr); J.salvar();
   };
   const ESPOLIO = { forno: ['ferro', 'ferro', 'prata', 'pedra', 'osso', 'prata'], ruinas: ['pedra', 'prata', 'ferro', 'osso', 'pedra', 'fibra'], mangue: ['carne', 'presa', 'fibra', 'prata', 'osso', 'couro'], minas: ['ferro', 'ferro', 'pedra', 'prata', 'osso', 'tocha'], floresta: ['couro', 'fibra', 'erva', 'ferro', 'fruta'], lobos: ['couro', 'presa', 'osso', 'ferro', 'carne'], cobras: ['pele', 'presa', 'erva', 'prata', 'fibra'], zumbis: ['osso', 'ferro', 'trapo', 'ferro', 'erva'], goblins: ['ferro', 'couro', 'flecha', 'ferro', 'orelha'], vale: ['ferro', 'couro', 'erva', 'prata', 'madeira'] };
+  J.ESPOLIO = ESPOLIO;
   J.abreBau = function (b) {
     const s = J.save; if (s.baus[b.id]) return; s.baus[b.id] = 1; som('tranca', 0.6, 1); som('abrir', 0.8, 0.9); som('raro', 0.5); J.faiscas(b.x, b.y - 20, 20, '#ffe2a0', 1, 'brasa'); J.anel(b.x, b.y - 16, 40, '#ffe2a0', 0.6, 2);
     const l = ESPOLIO[F.atual.regiao], n = 4 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) J.restos.push({ m: l[Math.floor(Math.random() * l.length)], x: b.x + rnd(-8, 8), y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 });
+    if (b.loot && b.loot.tesouro) { const AC = Object.keys(C.AMULETOS).filter((a) => C.AMULETOS[a].achado && !s.amuletos.includes(a)); for (const m of ['prata', 'prata', 'ferro', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 }); if (AC.length && Math.random() < 0.5) b.loot.amu = AC[Math.floor(Math.random() * AC.length)]; }
     if (b.loot && b.loot.amu && !s.amuletos.includes(b.loot.amu)) { s.amuletos.push(b.loot.amu); if (s.amu.length < 2) J.poeAmuleto(b.loot.amu); avisa('amuleto', b.loot.amu); } else if (Math.random() < 0.35) { s.inv.curativo = (s.inv.curativo || 0) + 1; texto(b.x, b.y - 46, '+1 Curativo', '#d8e0b0'); }
     J.treina('coleta', 8); J.salvar();
   };
@@ -775,6 +777,7 @@
     J.quadroN = (J.quadroN || 0) + 1;
     for (const e of J.inimigos) { const d = Math.abs(e.x - h.x); if (e.T.chefe || e.raid || e.estado === 'morto') { J.passoInimigo(e, dt); continue; } if (d > 640) continue; if (d > 380 && e.estado === 'vaga') { e.acum = (e.acum || 0) + dt; if ((J.quadroN + (e.ox | 0)) % 3) continue; J.passoInimigo(e, e.acum); e.acum = 0; continue; } J.passoInimigo(e, dt); }
     if (J.passoVida) J.passoVida(dt);
+    if (J.passoCaca) J.passoCaca(dt);
     J.inimigos = J.inimigos.filter((e) => e.vivo || e.t < (e.T.chefe ? 3 : 1.8));
     if (h.estado === 'dorme') { for (const k in J.ja) J.ja[k] = 0; }
     // o bando volta com o tempo, longe dos seus olhos

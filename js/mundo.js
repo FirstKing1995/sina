@@ -24,6 +24,7 @@
   const NINHO = { floresta: ['ovo', 'ovo', 'mel', 'fruta', 'erva', 'fibra'], vale: ['ovo', 'mel', 'mel', 'fruta', 'erva'], lobos: ['ovo', 'presa', 'osso', 'couro'], cobras: ['ovo', 'pele', 'mel', 'erva'], zumbis: ['ovo', 'trapo', 'osso', 'ferro'], goblins: ['ovo', 'ferro', 'trapo', 'orelha'] };
   const ENTERRADO = { forno: ['ferro', 'prata', 'ferro', 'osso', 'pedra'], ruinas: ['pedra', 'prata', 'ferro', 'osso', 'pedra'], mangue: ['osso', 'prata', 'ferro', 'presa', 'trapo'], minas: ['ferro', 'ferro', 'prata', 'osso', 'pedra'], floresta: ['osso', 'ferro', 'pedra', 'trapo', 'prata'], vale: ['pedra', 'ferro', 'osso', 'trapo', 'prata'], lobos: ['osso', 'osso', 'ferro', 'presa', 'prata'], cobras: ['pele', 'prata', 'osso', 'ferro'], zumbis: ['osso', 'trapo', 'ferro', 'ferro', 'prata'], goblins: ['ferro', 'ferro', 'orelha', 'trapo', 'prata'] };
 
+  J.ENTERRADO = ENTERRADO; J.NINHO = NINHO;
   // ---------- monta os extras da área (uma vez) ----------
   J.extras = function (A) {
     if (A.extras) return A.extras; const W = A.W, E = (A.extras = { arvores: [], montes: [], veios: [], cordas: [] }), reg = A.regiao, sem = W * 7 + A.id.length * 131;
@@ -46,6 +47,10 @@
     for (let tx = 14; tx < W - 14; tx += 16 + Math.floor(hash(sem + tx * 5) * 26)) { const x = tx * T + 8; if (hash(tx * 13 + sem) > 0.55 || !livre(tx, 1) || proibido(x) || perto(x, E.arvores, 50)) continue; E.montes.push({ x, y: A.topo[tx] * T, id: A.id + '_m' + tx, tx }); }
     // veios: na cara dos barrancos de três blocos ou mais
     for (let tx = 6; tx < W - 6; tx++) for (const d of [-1, 1]) { const des = A.topo[tx + d] - A.topo[tx]; if (des < 3 || des > 18 || hash(tx * 17 + d + sem) > (reg === 'minas' ? 0.7 : 0.32)) continue; const x = d > 0 ? (tx + 1) * T + 2 : tx * T - 2; if (proibido(x)) continue; const ty = A.topo[tx] + 1 + Math.floor(hash(tx) * Math.min(4, des - 1)); E.veios.push({ x, y: ty * T + 8, id: A.id + '_v' + tx + d, d, prata: hash(tx * 3) < 0.18 }); }
+    // a passagem escondida: um paredão oco, uma por caminho
+    if (F.IDS.includes('secreta_' + A.id) && !A.portas.some((p) => p.id === 'secreta')) {
+      for (let tx = Math.floor(W * 0.35); tx < W - 20 && !E.secreta; tx++) for (const d of [-1, 1]) { const des = A.topo[tx + d] - A.topo[tx]; if (E.secreta || des < 4 || des > 14 || hash(tx * 29 + sem) > 0.5) continue; const x = d > 0 ? (tx + 1) * T + 6 : tx * T - 6; if (proibido(x) || perto(x, A.portas, 200)) continue; const y = A.topo[tx + d] * T; E.secreta = { x, y }; E.veios = E.veios.filter((v) => Math.abs(v.x - x) > 60); A.portas.push({ id: 'secreta', para: ['secreta_' + A.id, 'volta'], nome: 'Passagem escondida', d: 'caverna', x, tx: Math.floor(x / T), y, secreta: true, lado: d }); }
+    }
     // cordas: penduradas na beira dos paredões altos (6 a 16 blocos); sobe-se como na árvore
     for (let tx = 8; tx < W - 8; tx++) for (const d of [-1, 1]) {
       const des = A.topo[tx + d] - A.topo[tx]; if (des < 6 || des > 16 || hash(tx * 23 + d + sem) > 0.6) continue;

@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=33' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=34' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -151,6 +151,20 @@
   }
   // neblina rasteira: uma faixa fina que respira na altura dos pés (cemitério, alagado, vale, serra)
   const NEB = { forno: 0.14, mangue: 0.3, zumbis: 0.32, cobras: 0.26, vale: 0.16, lobos: 0.14, minas: 0.12 };
+  // rastros: pegadas dos bichos; as frescas aparecem mais
+  function rastros(ox) {
+    for (const p of J.pegadas || []) { if (p.x < ox - 10 || p.x > ox + D.VW + 10) continue; const a = Math.max(0, 1 - p.t / 40) * 0.55; if (a < 0.03) continue; g.globalAlpha = a; g.fillStyle = p.esp === 'cobra' ? '#1a2010' : '#160e08'; if (p.esp === 'cobra') g.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 1, 7, 1); else { g.fillRect(Math.round(p.x), Math.round(p.y) - 1 - p.lado, 2, 1); g.fillRect(Math.round(p.x) + 3, Math.round(p.y) - p.lado, 1, 1); } }
+    g.globalAlpha = 1;
+  }
+  // carcaças: o último quadro do bicho, deitado e mais escuro; esfolada vira só ossada
+  function carcacas(ox) {
+    for (const c of J.carcacas || []) {
+      if (c.x < ox - 80 || c.x > ox + D.VW + 80) continue; const tp = C.TIPOS[c.tipo], mt = A2.monstros[tp.spr], im = img['m_' + tp.spr]; if (!mt || !im) continue;
+      const a = Math.min(1, (90 - c.t) / 10); g.save(); g.globalAlpha = a * (c.feita ? 0.55 : 0.92); g.translate(Math.round(c.x), Math.round(c.y + 1)); g.scale(c.dir * c.esc, c.esc); g.filter = c.feita ? 'brightness(0.45) saturate(0.3)' : 'brightness(0.75)';
+      g.drawImage(im, 7 * mt.w, 0, mt.w, mt.h, -Math.round(mt.w / 2), -mt.h, mt.w, mt.h); g.restore();
+      if (!c.feita && Math.abs(J.heroi.x - c.x) < 90) brilhos.push([c.x, c.y - 8, 26, '255,200,150', 0.15]);
+    }
+  }
   // neve que se acumula: cada ponto do chão tem um estágio (hash); fica branco quando a neve passa dele. Derrete devagar.
   let neveK = 0, neveArea = null;
   function neveChao(A, ox, dt) {
@@ -354,6 +368,7 @@
       case 'dor': return ['dor', Math.min(2, Math.floor(h.t * 10))];
       case 'colhe': return ['colher', Math.min(3, Math.floor(h.t * (h.rapido ? 18 : 10)))];
       case 'escala': { if (h.andou < 1) return ['cima', 0]; const f = Math.floor(h.andou / 11) % 4; return f === 0 ? ['pulo', 1] : f === 1 ? ['cima', 0] : f === 2 ? ['pulo', 1] : ['cima', 1]; }
+      case 'esfola': return ['colher', Math.min(3, Math.floor((h.t % 0.64) / 0.16))];
       case 'cava': { const f = (h.t % 0.42) / 0.42; return ['golpe3', f < 0.35 ? 1 : f < 0.6 ? 2 : 3]; }
       case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe1', f < 0.3 ? 1 : 2]; }
       case 'come': return ['magia', h.t < 0.3 ? 0 : 3];
@@ -690,6 +705,11 @@
   function desenhaPorta(p) {
     if (p.x < cam.x - 140 || p.x > cam.x + D.VW + 140) return;
     if (p.d === 'metal') { portaAntiga(p); return; }
+    if (p.secreta && !(J.save.secretas && J.save.secretas[F.atual.id])) { // parede oca: só rachaduras e um vento frio saindo
+      g.fillStyle = 'rgba(10,8,6,0.85)'; for (let i = 0; i < 9; i++) { const yy = p.y - 8 - i * 6, xx = p.x + Math.sin(i * 2.3) * 4; g.fillRect(Math.round(xx), Math.round(yy), 1 + (i % 3), 5); }
+      if (Math.random() < 0.04) J.poe({ tipo: 'poeira', x: p.x, y: p.y - 20 - Math.random() * 30, vx: -(p.lado || 1) * 20, vy: -6, vida: 1.2, max: 1.2, cor: '#8a7c66', tam: 2 });
+      return;
+    }
     const alvo = C.REGIOES[F.area ? (F.IDS.includes(p.para[0]) ? regDe(p.para[0]) : F.atual.regiao) : F.atual.regiao];
     prop(p.d === 'arco' ? 'arco' : 'caverna', p.x, p.y + 8, { e: p.d === 'arco' ? 1 : 0.92 });
     const h = p.d === 'arco' ? 70 : 58, gr = g.createRadialGradient(p.x, p.y - h * 0.5, 2, p.x, p.y - h * 0.5, 40);
@@ -865,11 +885,22 @@
     const p = A2.cidade && A2.cidade[n]; if (!p || !img.cidade || x + p[2] < cam.x - 10 || x - p[2] > cam.x + D.VW + 10) return; o = o || {};
     g.save(); g.translate(Math.round(x), Math.round(y)); if (o.v) g.scale(-1, 1); g.drawImage(img.cidade, p[0], p[1], p[2], p[3], Math.round(-p[2] / 2), -p[3], p[2], p[3]); g.restore();
   }
+  // a roda dos antigos: roda d'água de madeira com uma engrenagem de metal do Forno girando junto
+  function rodaAntiga(x, y) {
+    if (x < cam.x - 80 || x > cam.x + D.VW + 80) return; const R = 26, a = tempo * 0.8, cy = y - R - 4;
+    g.fillStyle = '#2a1c12'; g.fillRect(x - 3, cy, 6, R + 6); g.fillRect(x + 30, cy - 4, 5, R + 10); g.fillRect(x - 4, cy - 3, 40, 5);
+    g.save(); g.translate(x, cy); g.rotate(a); g.strokeStyle = '#120c08'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#7a5a36'; g.lineWidth = 2; g.stroke();
+    for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.fillStyle = '#5a3e24'; g.fillRect(-1, 0, 3, R); g.fillStyle = '#8a6a44'; g.fillRect(-4, R - 2, 8, 5); } g.restore();
+    g.save(); g.translate(x + 32, cy - 10); g.rotate(-a * 2.2); g.fillStyle = '#3a3a42'; for (let i = 0; i < 10; i++) { g.rotate(Math.PI / 5); g.fillRect(-2, 7, 4, 5); } g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#70e0d0'; g.fillRect(-1, -1, 3, 3); g.restore();
+    brilhos.push([x + 32, cy - 10, 20, '112,224,208', 0.25]);
+    if (Math.random() < 0.3) J.poe({ tipo: 'gota', x: x + (Math.random() - 0.5) * R, y: cy + R - 2, vx: 0, vy: 40, grav: 600, vida: 0.4, max: 0.4, cor: '#8fc8e0', tam: 1.4 });
+  }
   function desenhaCidade(y) {
     const L = J.save.lar, lug = F.atual.lugar, t = (k) => (L[k] && L[k].n) || 0, noite = J.ehNoite();
     if (t('arsenal')) predio('arsenal', lug.arsenal, y + 5);
     J.torres().forEach((x, i) => { predio('torre', x, y + 5, { v: i === 1 }); const fx = x + (i ? 30 : -30); brilhos.push([fx, y - 112, 90 + Math.sin(tempo * 8 + i) * 5, '255,170,80', 0.8]); if (Math.random() < 0.12) J.poe({ tipo: 'brasa', x: fx, y: y - 116, vx: 0, vy: -24, vida: 0.7, max: 0.7, cor: '#ffb060', tam: 1.2 }); });
     if (t('poco')) predio('poco', lug.poco, y + 4);
+    if (t('moinho')) rodaAntiga(lug.lago + 46, y + 2);
     if (t('celeiro')) predio('celeiro', lug.celeiro, y + 5);
     if (t('praca')) { predio('praca', lug.praca, y + 5); brilhos.push([lug.praca + 2, y - 62, 80 + Math.sin(tempo * 1.6) * 8, '255,160,90', 0.8]); if (Math.random() < 0.06) J.poe({ tipo: 'alma', x: lug.praca + (Math.random() - 0.5) * 30, y: y - 50, vy: -14, vida: 1.6, max: 1.6, cor: '#ffcf8a', tam: 1.4 }); }
     for (let i = 0; i < t('casario'); i++) { const x = J.loteDe(i), f = J.familias().find((q) => q.lote === i); predio(i < 2 ? 'fam1' : 'fam2', x, y + 5, { v: i % 2 === 1 }); if (f) { brilhos.push([x, y - 34, noite ? 84 : 50, '255,190,110', noite ? 0.7 : 0.14]); if (i >= 2 && Math.random() < 0.06) J.poe({ tipo: 'poeira', x: x + (i % 2 ? -30 : 30), y: y - 114, vy: -20, vx: 6, vida: 1.8, max: 1.8, tam: 4 }); } }
@@ -1016,7 +1047,7 @@
     for (const e of J.inimigos) if (e.vivo && e.estado !== 'caido') desenhaInimigo(e);
     for (const r of J.restos) { itemEm(g, r.m, Math.round(r.x - 8), Math.round(r.y - 14 + Math.sin(tempo * 4 + r.x) * 1.5), 0.5); brilhos.push([r.x, r.y - 6, 22, '255,236,180', 0.3]); }
     for (const r of J.rastro) { g.globalAlpha = (r.vida / r.max) * 0.5; quadroHeroi(g, J.save.roupa, r.anim, r.q, r.x, r.y, { dir: r.dir, sil: r.cor }); g.globalAlpha = 1; }
-    neveChao(A, ox, dt);
+    neveChao(A, ox, dt); rastros(ox); carcacas(ox);
     desenhaPovo(); desenhaGente(); desenhaHum(); desenhaPet(); desenhaHeroi(h); desenhaLar(true);
     for (const b of J.balas) desenhaBala(b);
     for (const f of J.fx) if (f.tipo !== 'circulo') desenhaFx(f);

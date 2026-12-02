@@ -11,9 +11,10 @@
     casario: { nome: 'Casa de família', vila: 2, niveis: [0, 1, 2, 3, 4].map((i) => ({ hp: 1, custo: i < 2 ? { madeira: 10, galho: 14, fibra: 8 } : { madeira: 12, pedra: 14 + i * 2, fibra: 6 } })), desc: 'Cada casa recebe uma família. Elas chegam de manhã, se houver água e comida.' },
     torre: { nome: 'Torre de vigia', vila: 2, niveis: [{ hp: 1, custo: { madeira: 16, pedra: 8, fibra: 8 } }, { hp: 1, custo: { madeira: 20, pedra: 12, ferro: 4 } }], desc: 'Atira sozinha na noite de ataque. A primeira fica à esquerda, a segunda à direita.' },
     arsenal: { nome: 'Arsenal', vila: 3, niveis: [{ hp: 1, custo: { madeira: 14, ferro: 8, couro: 6 } }], desc: 'Arma o povo: um de cada família luta na noite de ataque.' },
+    moinho: { nome: 'Roda dos antigos', vila: 2, niveis: [{ hp: 1, custo: { madeira: 16, pedra: 10, ferro: 6, placa: 3 } }], desc: 'Uma roda d’água com engrenagens tiradas do Forno. Mói o que a vila colhe: +3 porções no celeiro por dia, e a vila ganha uma tora a mais de manhã.' },
     praca: { nome: 'Praça do Barro', vila: 4, niveis: [{ hp: 1, custo: { pedra: 36, ferro: 8, osso: 12, trapo: 6 } }], desc: 'Uma estátua de quem veio do chão. Com cinco famílias em volta, isto vira cidade.' },
   });
-  C.OBRAS_VILA = ['poco', 'celeiro', 'casario', 'torre', 'arsenal', 'praca'];
+  C.OBRAS_VILA = ['poco', 'celeiro', 'casario', 'torre', 'arsenal', 'moinho', 'praca'];
   const LOTES = [142, 149, 156, 163, 170];
   const NOMES = ['Os Tavares do Brejo', 'Os da Lenha', 'Os do Vale Seco', 'A gente da Olaria', 'Os Três Irmãos', 'A casa de Moreia', 'Os do Norte', 'A gente do Cedro', 'Os Sem Nome', 'A casa de Iberê'];
   const FALAS = ['Aqui a gente dorme. Lá, só fechava o olho.', 'As crianças já perguntam o seu nome.', 'Ouvi falar de um fogo que não apaga. É este?', 'Trouxe semente. Se pegar, divido.', 'Minha avó falava de gente feita de barro. Eu ria.', 'O poço tem gosto de pedra boa.', 'De noite eu conto as tochas. Se bater o número, durmo.'];
@@ -47,7 +48,7 @@
   J.cidadeAmanhece = function (traz) {
     const s = J.save, L = s.lar; if (!L) return; let foi = false; s.familias = s.familias || [];
     if (n('celeiro')) {
-      let c = (L.celeiro.comida || 0) + (n('horta') ? 1 : 0);
+      let c = (L.celeiro.comida || 0) + (n('horta') ? 1 : 0) + (n('moinho') ? 3 : 0); if (n('moinho')) traz('madeira', 1);
       for (let i = s.familias.length - 1; i >= 0; i--) {
         const f = s.familias[i];
         if (c >= 1) { c--; f.fome = 0; traz(um(['madeira', 'pedra', 'fibra', 'galho', 'fruta', 'trapo']), 1); if (Math.random() < 0.35) traz(um(['ferro', 'couro', 'osso', 'erva']), 1); }
