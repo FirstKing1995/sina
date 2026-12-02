@@ -11,7 +11,7 @@
   UI.item = (m, t) => { const c = D.icone(m, t || 34); c.className = 'ic'; return c; };
 
   // ---------- preferências do jogador ----------
-  const PAD = { v: 2, coleta: 1, tremor: 1, vibra: 1, assist: 1, numeros: 1, brilho: 1, repete: 1, golpeE: 0, esc: 1, alfa: 0.9, texto: 1, bichos: 1, meta: 1 };
+  const PAD = { v: 2, coleta: 1, tremor: 1, vibra: 1, assist: 1, numeros: 1, brilho: 1, repete: 1, golpeE: 0, esc: 1, alfa: 0.9, texto: 1, bichos: 1, meta: 1, efeitos: 1 };
   UI.pref = Object.assign({}, PAD);
   try { const g = JSON.parse(localStorage.getItem('sina_pref')) || {}; if (!(g.v >= 2)) { g.coleta = 1; g.v = 2; } Object.assign(UI.pref, g); } catch (e) { /* nada guardado */ }
   UI.mudaPref = function (k, v) { UI.pref[k] = v; try { localStorage.setItem('sina_pref', JSON.stringify(UI.pref)); } catch (e) { /* nada */ } UI.aplica(); };
@@ -220,7 +220,7 @@
       const a = sec('Som', 'alto'); for (const [k, n] of [['efeitos', 'Efeitos'], ['ambiente', 'Ambiente'], ['musica', 'Música']]) desl(a, n, Som.vol[k], (v) => Som.mudaVolume(k, v));
       const j = sec('Jogo', 'golpe'); chave(j, 'Mira assistida', 'assist', 'O golpe vira para o inimigo mais perto e a flecha procura o alvo.'); chave(j, 'Segurar repete o golpe', 'repete', 'Com o dedo no botão, o combo continua.'); chave(j, 'Colher ao passar', 'coleta', 'Sem inimigo por perto, recolhe sozinho o que brilha no caminho.'); chave(j, 'Mostrar o próximo passo', 'meta', 'Uma linha no alto com o que fazer agora.');
       if (toque) { const t = sec('Controles na tela', 'mao'); desl(t, 'Tamanho', P.esc, (v) => UI.mudaPref('esc', v), 0.7, 1.35); desl(t, 'Opacidade', P.alfa, (v) => UI.mudaPref('alfa', v), 0.25, 1); chave(t, 'Botão de golpe à esquerda', 'golpeE', 'Um segundo botão de golpe acima do manche.'); chave(t, 'Vibrar', 'vibra'); t.append(bt('Mudar os botões de lugar', () => api.editaToque(), 'ir', 'troca')); }
-      const v = sec('Imagem', 'olho'); chave(v, 'Tremor da tela', 'tremor'); chave(v, 'Números de dano', 'numeros'); chave(v, 'Brilho das luzes', 'brilho', 'Desligue se o aparelho esquentar.'); chave(v, 'Bichinhos do cenário', 'bichos');
+      const v = sec('Imagem', 'olho'); chave(v, 'Tremor da tela', 'tremor'); chave(v, 'Números de dano', 'numeros'); chave(v, 'Brilho das luzes', 'brilho', 'Desligue se o aparelho esquentar.'); chave(v, 'Bichinhos do cenário', 'bichos'); chave(v, 'Efeitos de magia', 'efeitos', 'Explosões e brilhos desenhados em pixel. Desligue se o aparelho pesar.');
       const k = sec('Comandos', 'alvo'); const t = toque ? ['Arraste o lado esquerdo: andar e olhar para cima ou para baixo.', 'Arraste o dedo em cima do Golpe para mirar: para cima, para baixo ou o ângulo da flecha.', 'Segure Forte e solte: golpe carregado.', 'Toque numa arma, embaixo, para trocar.'] : ['A e D andam, Espaço pula, J ou clique golpeia (W ou S muda a direção).', 'K ou botão direito: golpe forte, segure. Shift ou L: esquiva.', 'R e F magias, Q comer, E usar, T ou 1 a 9 arma, V tocha, M mapa, I ou Esc menu.', 'Com o arco, segure o golpe para puxar mais.', 'Controle: A pula, X golpe, B esquiva, Y usar, RB e LB magias, RT forte, LT comer, Select arma.']; for (const q of t) k.append(el('p', 'nota', q));
       c.append(g); const s = el('div', 'pe'); s.append(bt('Continuar', voltar, 'ir', 'certo'), bt('Guardar e sair', () => { J.salvar(); titulo(); }, '', 'sair')); c.append(s);
     }

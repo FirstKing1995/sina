@@ -84,3 +84,7 @@ Arte: herói do PixelLab, roupas, monstros, fundos e enfeites pintados no Gemini
 - Coleta ao passar agora agacha rápido e pega (animação curta, sem parar o herói).
 - Sons reais CC0 em `som/natureza` (créditos em `../referencias/sons/CREDITOS.md`); músicas novas do Suno por caminho, vila de dia, cerco e abertura.
 - Cenas em vídeo (Gemini) em `assets/cenas`, listadas em `cenas.js`: abertura (atrás do texto do nascimento), floresta (fundo da tela inicial) e serra (primeira chegada).
+
+## Créditos de terceiros
+
+- Efeitos em `js/pfx/`: [pixelfx](https://github.com/patch-gg/pixelfx), licença MIT (Patch e Hugo Duprez); ver `js/pfx/LICENSE` e `js/pfx/NOTICE.md`. Só o núcleo e os efeitos usados foram copiados; `js/pfx/ponte.js` é a ponte do FIRST.

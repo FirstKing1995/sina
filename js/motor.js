@@ -106,7 +106,7 @@
     while (p.x >= C.xpNivel(p.n)) {
       p.x -= C.xpNivel(p.n); p.n++;
       const h = J.heroi; if (h) { texto(h.x, h.y - 78, C.PERICIAS[k][0] + ' ' + p.n, '#8fe0c8', true); J.anel(h.x, h.y - 30, 34, '#8fe0c8', 0.5, 2); som('livro', 0.5, 1.3); }
-      J.recalcular(); avisa('pericia', k); if (J.confereReino) J.confereReino();
+      J.recalcular(); avisa('pericia', k); if (h) PF('estrela', h.x, h.y - 70, { vel: 1, esc: 0.8 }); if (J.confereReino) J.confereReino();
     }
   };
   J.titulo = (esp) => { const m = J.save.mortes[esp] || 0; let n = 0; for (const t of C.TITULOS[esp]) if (m >= t[0]) n++; return n; };
@@ -164,6 +164,7 @@
     Object.assign(e, extra || {}); if (J.aoNascer) J.aoNascer(e); return e;
   }
   J.nasce = nasce;
+  const PF = (n, x, y, o) => { if (window.PFX && !(window.UI && UI.pref && UI.pref.efeitos === 0)) window.PFX.toca(n, x, y, o); };
   J.povoar = function () {
     J.inimigos = []; J.balas = []; J.magias = []; J.mortos = [];
     for (const i of F.atual.inimigos) {
@@ -235,7 +236,7 @@
     if ((J.save.abates[e.tipo] || 0) >= 10) d *= 1.08;
     if (J.bonusSaber) d *= J.bonusSaber(e.tipo);
     const crit = !o.magia && Math.random() < h.ficha.critico;
-    if (crit) d *= 1.8;
+    if (crit) { d *= 1.8; PF('critico', e.x, e.y - e.h * 0.55, { vel: 1.3, esc: 0.6, flip: dir < 0 }); }
     d = Math.max(1, Math.round(d * rnd(0.9, 1.1)));
     e.hp -= d; e.flash = 0.13; e.ferido = 0.25; if (!o.deHum) { J.combo = (J.combo || 0) + 1; J.comboT = 2.6; if (J.combo >= 5 && J.combo % 5 === 0) { h.sina = Math.min(h.ficha.sina, h.sina + 6); avisa('combo', J.combo); } }
     const forte = o.forte || aberto || crit || nuca;
@@ -386,11 +387,16 @@
       const vyb = alvo ? clamp(((alvo.y - alvo.h * 0.5 - my) / Math.max(24, Math.abs(alvo.x - mx))) * 360, -220, 320) : 0;
       J.balas.push({ dono: 'h', tipo: 'brasa', x: mx - d * 14, y: my, vx: d * 360, vy: vyb, r: 8, dano: 34 * k * (1 - 0.25 * (J.cl ? J.cl('chuva', 'tempestade') : 0)), vida: 1.3, cor: M.cor, explode: 38 }); som('fogo', 0.7); h.vx = -d * 60; }
     else if (id === 'vento') { h.vento = 6; som('magia', 0.6, 1.3); J.faiscas(h.x, h.y - 20, 20, M.cor, 1); }
-    else if (id === 'espinhos') { for (const a of [-0.14, 0, 0.14]) J.balas.push({ dono: 'h', tipo: 'espinho', x: mx, y: my, vx: d * 420 * Math.cos(a), vy: 420 * Math.sin(a), r: 6, dano: 22 * k, vida: 0.8, cor: M.cor, fura: true, ja: new Set() }); som('magia', 0.7, 1.2); }
-    else if (id === 'folego') { const cura = Math.round(h.ficha.vida * 0.33); h.hp = Math.min(h.ficha.vida, h.hp + cura); h.vigor = h.ficha.vigor; texto(h.x, h.y - 66, '+' + cura, '#9cff8a', true); som('beber', 0.6, 1.2); for (let i = 0; i < 26; i++) fx({ tipo: 'alma', x: h.x + rnd(-18, 18), y: h.y - rnd(0, 50), vy: rnd(-70, -20), vida: 0.9, max: 0.9, cor: '#ffe39a', tam: 2 }); }
-    else if (id === 'pulso') { som('magia', 1, 0.6); treme(7); J.anel(h.x, h.y - 26, 150, M.cor, 0.6, 4); J.anel(h.x, h.y - 26, 90, '#e0fff8', 0.4, 2); for (const e of J.inimigos) if (e.vivo && Math.abs(e.x - h.x) < 150 && Math.abs(e.y - h.y) < 90) feriInimigo(e, 34, Math.sign(e.x - h.x) || 1, { magia: true, forte: true, quebra: 5 }); J.faiscas(h.x, h.y - 26, 30, M.cor, 1.6, 'faisca'); }
-    else if (id === 'cacos') { som('quebra', 0.8, 1.3); for (let i = 0; i < 5; i++) { const a = -0.32 + i * 0.16, v = 380; J.balas.push({ dono: 'h', tipo: 'pedra', x: h.x + h.dir * 14, y: h.y - 34, vx: h.dir * v * Math.cos(a), vy: v * Math.sin(a) - 70, grav: 320, r: 4, dano: 15, vida: 1.1, cor: '#d08050' }); } J.faiscas(h.x + h.dir * 14, h.y - 34, 12, '#ffb070', 1.1, 'faisca'); }
-    else if (id === 'mare') { h.hp = Math.min(h.ficha.vida, h.hp + 30); h.veneno = 0; texto(h.x, h.y - 74, '+30', '#9cffe0', true); som('bolha', 0.9, 0.8); J.anel(h.x, h.y - 20, 120, M.cor, 0.6, 3); for (const e of J.inimigos) if (e.vivo && Math.abs(e.x - h.x) < 120 && Math.abs(e.y - h.y) < 70) feriInimigo(e, 12, Math.sign(e.x - h.x) || 1, { magia: true, forte: true, quebra: 3 }); for (let i = 0; i < 24; i++) fx({ tipo: 'gota', x: h.x + rnd(-40, 40), y: h.y - rnd(10, 50), vx: rnd(-160, 160), vy: rnd(-260, -80), grav: 600, vida: 0.8, max: 0.8, cor: '#9fd8d0', tam: 2 }); }
+    else if (id === 'espinhos') { PF('thorns', h.x + h.dir * 60, h.y, { flip: h.dir < 0, vel: 1.4, esc: 0.9 }); }
+    if (id === 'espinhos') { for (const a of [-0.14, 0, 0.14]) J.balas.push({ dono: 'h', tipo: 'espinho', x: mx, y: my, vx: d * 420 * Math.cos(a), vy: 420 * Math.sin(a), r: 6, dano: 22 * k, vida: 0.8, cor: M.cor, fura: true, ja: new Set() }); som('magia', 0.7, 1.2); }
+    else if (id === 'folego') { PF('heal', h.x, h.y, { palette: 'OURO', vel: 1.2, esc: 0.8 }); }
+    if (id === 'folego') { const cura = Math.round(h.ficha.vida * 0.33); h.hp = Math.min(h.ficha.vida, h.hp + cura); h.vigor = h.ficha.vigor; texto(h.x, h.y - 66, '+' + cura, '#9cff8a', true); som('beber', 0.6, 1.2); for (let i = 0; i < 26; i++) fx({ tipo: 'alma', x: h.x + rnd(-18, 18), y: h.y - rnd(0, 50), vy: rnd(-70, -20), vida: 0.9, max: 0.9, cor: '#ffe39a', tam: 2 }); }
+    else if (id === 'pulso') { PF('emp', h.x, h.y - 20, { palette: 'CIANO', esc: 1.4, vel: 1.3 }); }
+    if (id === 'pulso') { som('magia', 1, 0.6); treme(7); J.anel(h.x, h.y - 26, 150, M.cor, 0.6, 4); J.anel(h.x, h.y - 26, 90, '#e0fff8', 0.4, 2); for (const e of J.inimigos) if (e.vivo && Math.abs(e.x - h.x) < 150 && Math.abs(e.y - h.y) < 90) feriInimigo(e, 34, Math.sign(e.x - h.x) || 1, { magia: true, forte: true, quebra: 5 }); J.faiscas(h.x, h.y - 26, 30, M.cor, 1.6, 'faisca'); }
+    else if (id === 'cacos') { PF('terra', h.x + h.dir * 40, h.y, { palette: 'BARRO', esc: 0.5, vel: 1.8, flip: h.dir < 0 }); }
+    if (id === 'cacos') { som('quebra', 0.8, 1.3); for (let i = 0; i < 5; i++) { const a = -0.32 + i * 0.16, v = 380; J.balas.push({ dono: 'h', tipo: 'pedra', x: h.x + h.dir * 14, y: h.y - 34, vx: h.dir * v * Math.cos(a), vy: v * Math.sin(a) - 70, grav: 320, r: 4, dano: 15, vida: 1.1, cor: '#d08050' }); } J.faiscas(h.x + h.dir * 14, h.y - 34, 12, '#ffb070', 1.1, 'faisca'); }
+    else if (id === 'mare') { PF('onda', h.x, h.y, { esc: 0.9, vel: 1.3 }); }
+    if (id === 'mare') { h.hp = Math.min(h.ficha.vida, h.hp + 30); h.veneno = 0; texto(h.x, h.y - 74, '+30', '#9cffe0', true); som('bolha', 0.9, 0.8); J.anel(h.x, h.y - 20, 120, M.cor, 0.6, 3); for (const e of J.inimigos) if (e.vivo && Math.abs(e.x - h.x) < 120 && Math.abs(e.y - h.y) < 70) feriInimigo(e, 12, Math.sign(e.x - h.x) || 1, { magia: true, forte: true, quebra: 3 }); for (let i = 0; i < 24; i++) fx({ tipo: 'gota', x: h.x + rnd(-40, 40), y: h.y - rnd(10, 50), vx: rnd(-160, 160), vy: rnd(-260, -80), grav: 600, vida: 0.8, max: 0.8, cor: '#9fd8d0', tam: 2 }); }
     else if (id === 'ferro') { h.ferroT = 6; som('metal', 0.8, 0.7); J.anel(h.x, h.y - 28, 40, M.cor, 0.5, 3); J.faiscas(h.x, h.y - 28, 20, M.cor, 1.2, 'faisca'); }
     else if (id === 'tremor') { if (!h.noChao) { h.vy = 560; h.tremorNoAr = true; } else ondas(h); }
   }
@@ -401,6 +407,7 @@
     h.acertou = new Set(); for (const e of J.inimigos) if (e.vivo && Math.abs(e.x - x) < 46 + e.w / 2 && Math.abs(e.y - h.y) < 50) feriInimigo(e, h.ficha.dano * (1.6 + k * 1.4), Math.sign(e.x - h.x) || 1, { carregado: k > 0.35, forte: true, quebra: h.ficha.arma.quebra * (2 + k * 2), y: h.y - 20 });
   }
   function ondas(h) {
+    PF('quake', h.x, h.y, { esc: 1, vel: 1.3 });
     treme(7); som('quebra', 0.8, 0.7);
     for (const d of [-1, 1]) J.magias.push({ tipo: 'onda', x: h.x, y: h.y, d, t: 0, dur: 0.75, dano: 26 * h.ficha.magia, ja: new Set(), cor: '#d8b070' });
     J.faiscas(h.x, h.y - 2, 24, '#a08060', 1.4, 'pedra');
@@ -595,6 +602,7 @@
     J.faiscas(b.x, b.y, b.explode ? 24 : 10, b.cor, b.explode ? 1.5 : 0.9, 'brasa');
     J.anel(b.x, b.y, b.explode || 12, b.cor, 0.3, 3);
     if (b.explode) {
+      if (b.tipo === 'brasa') PF('plasma', b.x, b.y, { palette: 'FOGO', esc: 0.55, vel: 1.4 });
       fx({ tipo: 'bola', x: b.x, y: b.y, vida: 0.28, max: 0.28, tam: b.explode, cor: b.cor });
       for (const e of J.inimigos) if (e.vivo && Math.hypot(e.x - b.x, e.y - e.h / 2 - b.y) < b.explode + e.w / 2) feriInimigo(e, b.dano * 0.5, Math.sign(e.x - b.x) || 1, { magia: true });
       treme(4); som('fogo', 0.6, 1.1);
@@ -718,7 +726,7 @@
   J.abreBau = function (b) {
     const s = J.save; if (s.baus[b.id]) return; s.baus[b.id] = 1; som('tranca', 0.6, 1); som('abrir', 0.8, 0.9); som('raro', 0.5); J.faiscas(b.x, b.y - 20, 20, '#ffe2a0', 1, 'brasa'); J.anel(b.x, b.y - 16, 40, '#ffe2a0', 0.6, 2);
     const l = ESPOLIO[F.atual.regiao], n = 4 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) J.restos.push({ m: l[Math.floor(Math.random() * l.length)], x: b.x + rnd(-8, 8), y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 });
-    if (b.loot && b.loot.tesouro) { const AC = Object.keys(C.AMULETOS).filter((a) => C.AMULETOS[a].achado && !s.amuletos.includes(a)); for (const m of ['prata', 'prata', 'ferro', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 }); if (AC.length && Math.random() < 0.5) b.loot.amu = AC[Math.floor(Math.random() * AC.length)]; }
+    if (b.loot && b.loot.tesouro) { PF('raio', b.x, b.y, { palette: 'OURO', vel: 0.8 }); const AC = Object.keys(C.AMULETOS).filter((a) => C.AMULETOS[a].achado && !s.amuletos.includes(a)); for (const m of ['prata', 'prata', 'ferro', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 }); if (AC.length && Math.random() < 0.5) b.loot.amu = AC[Math.floor(Math.random() * AC.length)]; }
     if (b.loot && b.loot.amu && !s.amuletos.includes(b.loot.amu)) { s.amuletos.push(b.loot.amu); if (s.amu.length < 2) J.poeAmuleto(b.loot.amu); avisa('amuleto', b.loot.amu); } else if (Math.random() < 0.35) { s.inv.curativo = (s.inv.curativo || 0) + 1; texto(b.x, b.y - 46, '+1 Curativo', '#d8e0b0'); }
     J.treina('coleta', 8); J.salvar();
   };
@@ -742,7 +750,7 @@
   J.chefeAtivo = null;
   J.acordaChefe = function (e) { if (J.chefeAtivo) return; J.chefeAtivo = e; F.fecharArena(true); som('rugido', 1); treme(10); voz(e, 'alerta'); avisa('chefe', e); };
   J.venceuChefe = function (e) {
-    J.save.chefes[e.tipo] = true; F.fecharArena(false); J.chefeAtivo = null;
+    J.save.chefes[e.tipo] = true; F.fecharArena(false); J.chefeAtivo = null; PF('implosao', e.x, e.y - e.h * 0.5, { palette: 'FOGO', esc: 1.3 });
     for (const o of J.inimigos) if (o.chamado && o.vivo) { o.vivo = false; o.estado = 'morto'; o.t = 0; }
     J.silencio = 7;
     J.clarao = 1; treme(12); J.pausa = 0.35; avisa('venceu', e); if (J.confereReino) J.confereReino(); J.salvar();

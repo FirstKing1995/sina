@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=34' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=35' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -1051,6 +1051,7 @@
     desenhaPovo(); desenhaGente(); desenhaHum(); desenhaPet(); desenhaHeroi(h); desenhaLar(true);
     for (const b of J.balas) desenhaBala(b);
     for (const f of J.fx) if (f.tipo !== 'circulo') desenhaFx(f);
+    if (window.PFX) { PFX.passo(dt || 0); PFX.desenha(g, cam.x - 60, cam.x + D.VW + 60); }
     if (D.vivo) D.vivo.frente(g); for (const d of A.decor) if (d.c === 2) prop(d.n, d.x, d.y, d);
     neblinaChao(A, ox); agua(A, ox);
     ambiente(dt, ox, oy); desenhaAr();
