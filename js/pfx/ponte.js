@@ -22,7 +22,7 @@ const BARRO = ['#1e0e08', '#3e1e10', '#6a3418', '#9a5228', '#c87a44', '#e8a070',
 const CIANO = ['#06181a', '#0c3236', '#145a5c', '#1f8a86', '#3cbcb0', '#70e0d0', '#b8fff0', '#ffffff'];
 export const CORES = { FOGO, OURO, BARRO, CIANO };
 
-const vivos = [];
+const vivos = []; let limite = 6, custo = 0;
 function toca(nome, x, y, o = {}) {
   const mod = FX[nome]; if (!mod) return;
   const m = mod.meta, [w, h] = m.size, [ox, oy] = m.origin;
@@ -30,17 +30,21 @@ function toca(nome, x, y, o = {}) {
   const fx = createFx(mod, op), frame = createFrame(w, h), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(w, h);
   vivos.push({ fx, frame, cv, ctx, img, x, y, w, h, ox, oy, vel: o.vel || 1, esc: o.esc || 1, alfa: o.alfa || 1, ate: o.ate || 99 });
-  if (vivos.length > 10) vivos.shift();
+  while (vivos.length > limite) vivos.shift();
 }
 function passo(dt) {
   for (let i = vivos.length - 1; i >= 0; i--) { const v = vivos[i]; v.fx.update(dt * v.vel); v.ate -= dt; if (v.fx.done() || v.ate < 0) vivos.splice(i, 1); }
 }
 function desenha(g, x0, x1) {
+  const t0 = performance.now();
   for (const v of vivos) {
     if (v.x + v.w < x0 || v.x - v.w > x1) continue;
-    clearFrame(v.frame); v.fx.draw(v.frame); composite(v.frame, v.img.data, null); v.ctx.putImageData(v.img, 0, 0);
+    // recompõe a cada dois quadros: o efeito é pixel art de poucos quadros por segundo, e compor é o que pesa
+    if (!v.pronto || (v.tick = (v.tick || 0) + 1) % 2 === 0) { clearFrame(v.frame); v.fx.draw(v.frame); composite(v.frame, v.img.data, null); v.ctx.putImageData(v.img, 0, 0); v.pronto = true; }
     g.save(); g.globalAlpha = v.alfa; g.imageSmoothingEnabled = false;
     g.drawImage(v.cv, Math.round(v.x - v.ox * v.esc), Math.round(v.y - v.oy * v.esc), Math.round(v.w * v.esc), Math.round(v.h * v.esc)); g.restore();
   }
+  // aparelho fraco: se os efeitos custam mais de 5 ms em média, fica no máximo com dois ao mesmo tempo
+  if (vivos.length) { custo = custo * 0.97 + (performance.now() - t0) * 0.03; limite = custo > 5 ? 2 : 6; }
 }
 window.PFX = { toca, passo, desenha, vivos };
