@@ -122,7 +122,7 @@
       if (k < 0.16 && (dentro(x) || perto(x, a.marcos, 120))) continue;
       if (dentro(x) && k > 0.5) continue;
       // árvore só onde o chão é plano em toda a largura das raízes (senão a raiz fica no ar sobre o degrau)
-      if (k < 0.16 && plano(tx, 4) && a.regiao !== 'minas' && a.regiao !== 'ruinas' && a.regiao !== 'forno') { const gr = r() < (a.regiao === 'floresta' || a.regiao === 'cobras' || a.regiao === 'vale' ? 0.55 : 0.25) && plano(tx, 7), e = 0.85 + r() * 0.3, v = r() < 0.5; a.decor.push({ n: gr ? 'arvorao' : 'arvore', x, y: chao(tx) + 3, c: 0, e: gr ? e : Math.min(e, 1), v }); }
+      if (k < 0.16 && plano(tx, 4) && a.regiao !== 'minas' && a.regiao !== 'ruinas' && a.regiao !== 'forno') { const gr = r() < (a.regiao === 'floresta' || a.regiao === 'cobras' || a.regiao === 'vale' ? 0.55 : 0.25) && plano(tx, 7), e = 0.85 + r() * 0.3, v = r() < 0.5; const ee = gr ? e : Math.min(e, 1); if (plano(tx, Math.ceil((gr ? 314 : 150) * ee * 0.42 / T))) a.decor.push({ n: gr ? 'arvorao' : 'arvore', x, y: chao(tx) + 3, c: 0, e: ee, v }); }
       else if (k < 0.16 && livre(tx, 4)) { r(); r(); r(); }
       else if (k < 0.62 && livre(tx, 1)) { const n = PLANTAS[Math.floor(r() * PLANTAS.length)]; a.decor.push({ n, x, y: chao(tx) + 2, c: 1, e: 0.8 + r() * 0.35, v: r() < 0.5 }); }
       else if (k < 0.7 && livre(tx, 1)) a.decor.push({ n: r() < 0.5 ? 'samambaia' : 'planta', x, y: chao(tx) + 10, c: 2, e: 1.3 + r() * 0.5, v: r() < 0.5 });

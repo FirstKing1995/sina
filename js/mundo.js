@@ -37,6 +37,8 @@
     for (let tx = 24; tx < W - 24; tx += 30 + Math.floor(hash(sem + tx) * 30)) {
       const x = tx * T + 8; if (hash(sem + tx * 3) > (A.id.startsWith('covil') || reg === 'minas' || reg === 'ruinas' || reg === 'forno' ? 0 : reg === 'goblins' || reg === 'zumbis' ? 0.45 : 0.62) || !livre(tx, 3) || proibido(x)) continue;
       const g = A.topo[tx], alt = 9 + Math.floor(hash(tx * 7 + sem) * 4), top = g - alt; if (top < 6 || !vazio(tx, top - 3, g - 1, 3)) continue;
+      // as raízes do arvorão abrem uns 40% da largura da arte para cada lado: o chão tem de ser plano em tudo isso, senão elas vazam pelo degrau
+      if (!livre(tx, Math.ceil((alt * T + 90) / 304 * 314 * 0.42 / T))) continue;
       for (let k = -2; k <= 2; k++) F.poe(tx + k, top, 2);
       E.arvores.push({ x, tx, y0: g * T, y1: top * T, id: A.id + '_a' + tx });
       A.coleta.push({ id: A.id + '_ni' + tx, m: um2(NINHO[reg] || NINHO.floresta, tx), x: x + 14, tx: tx + 1, y: top * T, alto: true });
