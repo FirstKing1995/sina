@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=42' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=43' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -569,7 +569,7 @@
     else if (e.estado === 'caido') { q = e.t < 1.3 ? 7 : 4; }
     else if (e.estado === 'cambaleia') { q = 6; }
     else if (e.ferido > 0.17 && ['persegue', 'recua', 'vaga'].includes(e.estado)) q = 6;
-    else if (e.estado === 'prep') { q = 4; const k = e.t / prep; sx = 1 + k * 0.05; sy = 1 - k * 0.06; }
+    else if (e.estado === 'prep') { q = 4; const k = e.t / prep; sx = 1 + k * 0.05; sy = 1 - k * 0.06; if (k > 0.5 && !tp.chefe) { const a2 = Math.min(1, (k - 0.5) / 0.3), yy = e.y - e.h * (tp.esc || 1) - 10, r = 2 + a2 * 3; g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a2; g.fillStyle = k > 0.82 ? '#ffffff' : '#ff8a40'; g.fillRect(Math.round(e.x - r), Math.round(yy), Math.round(r * 2), 2); g.fillRect(Math.round(e.x - 1), Math.round(yy - r + 1), 2, Math.round(r * 2)); g.restore(); brilhos.push([e.x, yy, 18, '255,140,60', 0.4 * a2]); } }
     else if (e.estado === 'golpe') q = e.t < (tp.salta ? 0.5 : tp.golpe + 0.05) ? 5 : 0;
     else if (['chama', 'cuspe', 'cova', 'uiva', 'cura'].includes(e.estado)) { q = e.t < 0.45 ? 4 : e.estado === 'uiva' ? 6 : 5; oy = Math.sin(e.t * 40) * 1; }
     else if (e.estado === 'salto') q = e.t < 0.5 ? 4 : 5;

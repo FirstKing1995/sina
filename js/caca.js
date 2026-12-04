@@ -342,3 +342,26 @@
   const J = window.Jogo;
   const ficha0 = J.aoFicha; J.aoFicha = function (f) { if (ficha0) ficha0(f); const a = J.amu; if (!a) return; if (a('garra')) f.critico += 0.06; if (a('concha')) f.def = Math.min(0.7, f.def + 0.05); if (a('engrenagem')) f.magEspera = (f.magEspera || 1) * 0.8; if (a('lua')) f.vigor += 12; };
 })();
+
+/* ---------- a voz do herói: poucas palavras, nos momentos fortes ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, C = window.Dados, K = J.k;
+  C.FALAS_HEROI = {
+    chefe: ['Você também foi feito por alguém?', 'Não vim de tão longe para cair aqui.', 'Barro contra pedra. Vamos ver quem racha.', 'Eu sei como você luta. Já vi nos ossos pelo caminho.'],
+    venceu: ['Mais um que não vai voltar.', 'Ainda de pé.', 'O barro aguenta.', 'Quem te fez não vai sentir sua falta.'],
+    quase: ['Ainda não.', 'Não aqui.', 'Respira. Rola. Volta.'],
+    lasca: ['Isto é... dele.', 'Ainda está quente.', 'A mão que me fez esteve aqui.'],
+    reino: ['Sinto a pele fechar.', 'Estou ficando outra coisa.', 'Mais forte. Mais longe do barro.'],
+    noite: ['A noite tem dentes aqui.', 'Preciso de fogo.'],
+  };
+  const um = (l) => l[Math.floor(Math.random() * l.length)];
+  let ultima = 0;
+  J.falaHeroi = function (tipo, forca) { const agora = J.relogio || 0; if (!forca && agora - ultima < 25) return; ultima = agora; const l = C.FALAS_HEROI[tipo]; if (l) K.avisa('falaHeroi', um(l)); };
+  const acorda0 = J.acordaChefe; J.acordaChefe = function (e) { const novo = !J.chefeAtivo; acorda0(e); if (novo && J.chefeAtivo) setTimeout(() => J.falaHeroi('chefe', true), 1600); };
+  const venceu0 = J.venceuChefe; J.venceuChefe = function (e) { venceu0(e); setTimeout(() => J.falaHeroi('venceu', true), 2600); };
+  const passo0 = J.passoCaca; let baixo = false;
+  J.passoCaca = function (dt) { if (passo0) passo0(dt); const h = J.heroi; if (!h || h.estado === 'morto') return; const q = h.hp < h.ficha.vida * 0.2; if (q && !baixo) J.falaHeroi('quase'); baixo = q; };
+  const reino0 = J.confereReino; if (reino0) J.confereReino = function () { const r0 = J.reino && J.reino().i; reino0(); if (J.reino && J.reino().i > r0) J.falaHeroi('reino', true); };
+  const lasca0 = J.passoLascas; J.passoLascas = function () { const s = J.save, a = s ? Object.keys(s.lascas || {}).length : 0; lasca0(); if (s && Object.keys(s.lascas || {}).length > a && a === 0) J.falaHeroi('lasca', true); };
+})();
