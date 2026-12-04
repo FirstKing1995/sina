@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=45' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=46' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -61,7 +61,42 @@
     else g.drawImage(at, p[0], p[1], p[2], p[3], Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h));
     g.globalAlpha = 1;
   }
-  const itemEm = (gg, m, x, y, e) => { const p = A2.itens && A2.itens[m]; if (!p || !img.itens) return; gg.drawImage(img.itens, p[0], p[1], p[2], p[3], x, y, p[2] * e, p[3] * e); };
+  // a arma melhora de aparência a cada marco da perícia dela (5, 10, 15); ferramentas seguem o ofício
+  const estagioArma = (a) => { const per = C.ARMAS[a] ? C.ARMAS[a].per : 'oficio', n = J.save && J.save.per ? J.nivel(per) : 0; return n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0; };
+  const visArma = (a) => { if (!a || !A2.armas || !A2.armas[a + '@1']) return a; const e = estagioArma(a), k = e ? a + '@' + e : a; return A2.armas[k] ? k : a; };
+  D.visArma = visArma; D.estagioArma = estagioArma;
+  // o fogo do herói racha tudo o que ele empunha: rachaduras acesas por cima da arma, mais e mais fortes conforme ela gasta
+  const rachas = {};
+  function rachaArma(va, p, nivel) {
+    const ch = va + '#' + nivel; if (rachas[ch] !== undefined) return rachas[ch];
+    if (!img.armas || !img.armas.width) return null;
+    const c = document.createElement('canvas'); c.width = p[2]; c.height = p[3]; const q = c.getContext('2d');
+    q.drawImage(img.armas, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]);
+    q.globalCompositeOperation = 'source-atop'; q.clearRect(0, 0, p[2], p[3]);
+    // a forma da arma vira máscara; as rachaduras só ficam onde há arma
+    const m = document.createElement('canvas'); m.width = p[2]; m.height = p[3]; const mq = m.getContext('2d');
+    let sem = 0; for (const ch2 of va) sem = (sem * 31 + ch2.charCodeAt(0)) % 9973;
+    const rnd = () => { sem = (sem * 16807) % 2147483647; return (sem % 1000) / 1000; };
+    mq.lineCap = 'round';
+    const n = 1 + nivel * 2;
+    for (let i = 0; i < n; i++) {
+      let x = p[2] * (0.3 + rnd() * 0.65), y = rnd() * p[3]; mq.beginPath(); mq.moveTo(x, y);
+      for (let j = 0; j < 3 + nivel; j++) { x += (rnd() - 0.5) * 7; y += (rnd() - 0.3) * 5; mq.lineTo(x, y); }
+      mq.strokeStyle = '#ff8a2a'; mq.lineWidth = 1; mq.stroke();
+    }
+    q.globalCompositeOperation = 'source-over'; q.drawImage(img.armas, p[0], p[1], p[2], p[3], 0, 0, p[2], p[3]);
+    q.globalCompositeOperation = 'source-in'; q.drawImage(m, 0, 0);
+    return (rachas[ch] = c);
+  }
+  D.marcaArma = function (q, arma, p, ox, oy) {
+    const s = J.save; if (!s || !B.chama || !arma || arma === 'punho') return;
+    const d = (s.desg && s.desg[arma]) || 0, e = estagioArma(arma), nivel = Math.min(5, 1 + Math.floor(d * 4) + (e >= 2 ? 1 : 0));
+    const c = rachaArma(visArma(arma), p, nivel); if (!c) return;
+    q.save(); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.55 + 0.35 * Math.min(1, d + 0.2) + Math.sin(tempo * 6) * 0.1;
+    q.drawImage(c, ox, oy); if (d > 0.6 || e >= 3) q.drawImage(c, ox, oy);
+    q.restore();
+  };
+  const itemEm = (gg, m0, x, y, e) => { const m = A2.armas && A2.armas[m0 + '@1'] && A2.itens && A2.itens[visArma(m0)] ? visArma(m0) : m0, p = A2.itens && A2.itens[m]; if (!p || !img.itens) return; gg.drawImage(img.itens, p[0], p[1], p[2], p[3], x, y, p[2] * e, p[3] * e); };
   D.temIcone = (m) => !!(A2.itens && A2.itens[m]);
   D.icone = function (m, tam) { const c = tela(tam || 34, tam || 34), q = c.getContext('2d'); q.imageSmoothingEnabled = false; itemEm(q, m, 0, 0, (tam || 34) / 34); return c; };
   const tintas = {};
@@ -352,73 +387,77 @@
   D.repintar = () => { areaPed = null; };
 
   // ---------- herói ----------
-  // mão da frente em cada quadro: x, y, ângulo da arma (graus, 0 = para a frente), 1 = arma atrás do corpo
+  // mão da frente em cada quadro (herói de chama, 04/12/2026): x, y, ângulo da arma (graus, 0 = para a frente), 1 = arma atrás do corpo.
+  // Fora dos golpes a arma vai nas costas (não tem tabela).
   const MAO = {
-    parado: [[60, 54, 62], [60, 54, 62], [60, 54, 62], [60, 54, 62]],
-    correr: [[65, 47, -62], [68, 38, -70], [68, 36, -74], [67, 43, -66], [62, 47, -60], [69, 40, -66], [71, 36, -74], [70, 42, -68]],
-    golpe1: [[28, 33, -150, 1], [26, 28, -135, 1], [78, 38, 4], [69, 41, 28]],
-    golpe2: [[31, 51, 150, 1], [36, 18, -58], [33, 20, -110]],
-    golpe3: [[27, 21, -140, 1], [26, 18, -125, 1], [68, 81, 12], [74, 81, 8]],
-    pulo: [[68, 51, -30], [63, 21, -70], [66, 25, -62], [66, 33, -50], [57, 39, -30], [31, 50, 160, 1]],
-    cima: [[32, 53, 140, 1], [58, 18, -84], [63, 28, -50]],
-    baixo: [[57, 64, 88]], dor: [[56, 45, 70], [56, 45, 70], [55, 45, 70]],
+    golpe1: [[49, 55, 70, 1], [59, 58, 60], [31, 33, -120, 1], [27, 25, -130, 1], [29, 23, -140, 1], [22, 25, -150, 1], [82, 53, 8], [82, 50, 4], [82, 51, 8], [81, 50, 10], [71, 55, 30], [59, 59, 60]],
+    golpe2: [[49, 55, 70, 1], [45, 59, 80, 1], [37, 59, 140, 1], [39, 55, 150, 1], [70, 55, 20], [59, 20, -60], [25, 25, -130, 1], [21, 33, -165, 1], [20, 33, -170, 1], [31, 39, 170, 1], [44, 60, 100, 1], [44, 61, 95, 1]],
+    golpe3: [[49, 55, 70, 1], [64, 49, -30], [64, 43, -50], [36, 16, -110, 1], [21, 25, -160, 1], [21, 25, -160, 1], [74, 81, 15], [74, 81, 12], [72, 81, 12], [72, 76, 20], [72, 70, 35], [66, 70, 50]],
+    cima: [[49, 55, 70, 1], [57, 54, 60], [31, 61, 150, 1], [31, 61, 150, 1], [30, 63, 150, 1], [34, 64, 140, 1], [45, 16, -88], [45, 16, -88], [47, 16, -85], [47, 16, -85], [49, 18, -80], [60, 51, 40]],
+    baixo: [[74, 80, 80], [74, 80, 82]],
   };
-  // a lança tem jeito próprio: em pé ao lado do corpo, deitada na corrida, reta na estocada (a mão corre pelo cabo)
+  // a lança vai reta: deitada para trás no preparo, para a frente na estocada (o último número é onde a mão pega no cabo)
   const MAO_LANCA = {
-    parado: [[63, 56, -84, 0, 24], [63, 56, -84, 0, 24], [63, 56, -84, 0, 24], [63, 56, -84, 0, 24]],
-    correr: [[65, 47, -12, 0, 20], [68, 42, -14, 0, 20], [68, 41, -15, 0, 20], [67, 45, -13, 0, 20], [62, 48, -11, 0, 20], [69, 43, -13, 0, 20], [71, 41, -15, 0, 20], [70, 44, -14, 0, 20]],
-    golpe1: [[38, 41, -4, 1, 26], [34, 40, -3, 1, 28], [78, 38, 1, 0, 12], [69, 41, 3, 0, 16]],
-    golpe2: [[36, 46, -10, 1, 26], [36, 18, -24, 0, 18], [33, 20, -60, 0, 20]],
-    golpe3: [[27, 21, -118, 1, 18], [26, 18, -100, 1, 18], [68, 81, 14, 0, 14], [74, 81, 10, 0, 14]],
-    pulo: [[68, 51, -26, 0, 20], [63, 24, -62, 0, 20], [66, 27, -56, 0, 20], [66, 34, -44, 0, 20], [57, 40, -30, 0, 20], [40, 50, -20, 1, 22]],
-    cima: [[40, 53, -84, 1, 26], [58, 18, -88, 0, 12], [63, 28, -84, 0, 16]],
-    baixo: [[57, 60, 89, 0, 14]], dor: [[56, 48, 40, 0, 20], [56, 48, 40, 0, 20], [55, 48, 40, 0, 20]],
+    golpe1: [[49, 52, -8, 1, 26], [52, 52, -6, 1, 26], [38, 46, -4, 1, 28], [36, 45, -4, 1, 28], [34, 45, -4, 1, 28], [32, 46, -3, 1, 28], [80, 52, 1, 0, 12], [82, 50, 1, 0, 12], [82, 51, 2, 0, 12], [80, 50, 2, 0, 14], [71, 55, 4, 0, 16], [59, 58, 6, 0, 20]],
+    golpe2: MAO.golpe2.map((m) => [m[0], m[1], m[3] ? -12 : -24, m[3] || 0, 20]),
+    golpe3: MAO.golpe3.map((m) => [m[0], m[1], m[3] ? -100 : 14, m[3] || 0, 16]),
+    cima: MAO.cima.map((m) => [m[0], m[1], m[3] ? -84 : -88, m[3] || 0, 16]),
+    baixo: [[74, 78, 89, 0, 14], [74, 78, 89, 0, 14]],
   };
   const PE = 85;
+  const NQ = (a) => (B.anims[a] ? B.anims[a][1] : 1);
+  const faixa = (i0, i1, t) => Math.min(i1, i0 + Math.floor(Math.max(0, Math.min(0.999, t)) * (i1 - i0 + 1)));
+  // k (0..1) passa pelas fases do golpe; cada fase corre os seus quadros
+  function fases(k, cortes, fx) {
+    let a = 0;
+    for (let i = 0; i < fx.length; i++) { const b = i < cortes.length ? cortes[i] : 1; if (k < b || i === fx.length - 1) return faixa(fx[i][0], fx[i][1], (k - a) / Math.max(0.001, b - a)); a = b; }
+    return 0;
+  }
+  const correrQ = (andou) => 2 + (Math.floor(andou / 10.8) % 10);
   // qual pose mostrar agora
   function pose(h) {
     const k = h.dur ? h.t / h.dur : 0;
     switch (h.estado) {
-      case 'dorme': return J.quadroSono(h);
-      case 'pesca': return ['colher', h.t < 0.25 ? 1 : 0];
-      case 'nasce': return ['nascer', Math.min(5, h.nq || 0)];
-      case 'morto': return ['morte', Math.min(5, Math.floor(h.t * 6))];
-      case 'dor': return ['dor', Math.min(2, Math.floor(h.t * 10))];
-      case 'colhe': return ['colher', Math.min(3, Math.floor(h.t * (h.rapido ? 18 : 10)))];
-      case 'escala': { if (h.andou < 1) return ['cima', 0]; const f = Math.floor(h.andou / 11) % 4; return f === 0 ? ['pulo', 1] : f === 1 ? ['cima', 0] : f === 2 ? ['pulo', 1] : ['cima', 1]; }
-      case 'arremate': { const i = h.arr ? Math.max(0, h.arr.i) : 0, A = h.arr && h.arr.A, k = A ? (h.t - i * A.int) / A.int : 0; return [['golpe1', 'golpe2', 'golpe3'][i % 3], k < 0.4 ? 1 : 2]; }
-      case 'mergulho': return ['golpe3', 1];
-      case 'assina': return h.t < 0.45 ? ['magia', Math.min(3, Math.floor(h.t / 0.12))] : ['golpe3', 3];
-      case 'esfola': return ['colher', Math.min(3, Math.floor((h.t % 0.64) / 0.16))];
-      case 'cava': { const f = (h.t % 0.42) / 0.42; return ['golpe3', f < 0.35 ? 1 : f < 0.6 ? 2 : 3]; }
-      case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe1', f < 0.3 ? 1 : 2]; }
-      case 'come': return ['magia', h.t < 0.3 ? 0 : 3];
-      case 'rola': return h.noAr ? ['rola', 0] : ['rola', Math.min(5, Math.floor((h.t / 0.42) * 6))];
-      case 'carga': return ['golpe1', h.t < 0.12 ? 0 : 1];
+      case 'dorme': { const r = J.quadroSono(h); return r[0] === 'dormir' ? ['dormir', Math.min(7, Math.round(r[1] * 7 / 5))] : ['correr', correrQ(h.andou)]; }
+      case 'pesca': return ['colher', h.t < 0.25 ? 3 : 2];
+      case 'nasce': return ['nascer', Math.min(11, Math.round((h.nq || 0) * 11 / 5))];
+      case 'morto': return ['morte', Math.min(11, Math.floor(h.t * 10))];
+      case 'dor': return ['dor', Math.min(7, Math.floor(h.t * 24))];
+      case 'colhe': return ['colher', Math.min(7, Math.floor(h.t * (h.rapido ? 36 : 20)))];
+      case 'escala': return ['subir', h.andou < 1 ? 1 : 1 + (Math.floor(h.andou / 7) % 7)];
+      case 'arremate': { const i = h.arr ? Math.max(0, h.arr.i) : 0, A = h.arr && h.arr.A, k2 = A ? (h.t - i * A.int) / A.int : 0, an = ['golpe1', 'golpe2', 'golpe3'][i % 3]; return [an, k2 < 0.4 ? { golpe1: 5, golpe2: 3, golpe3: 4 }[an] : { golpe1: 7, golpe2: 5, golpe3: 7 }[an]]; }
+      case 'mergulho': return ['baixo', 0];
+      case 'assina': return h.t < 0.45 ? ['magia', Math.min(7, Math.floor(h.t / 0.45 * 8))] : ['golpe3', 7];
+      case 'esfola': return ['colher', 2 + Math.min(3, Math.floor((h.t % 0.64) / 0.16))];
+      case 'cava': return ['cavar', Math.floor(((h.t % 0.42) / 0.42) * 8) % 8];
+      case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe3', f < 0.3 ? 3 : f < 0.6 ? 6 : 8]; }
+      case 'come': return ['magia', h.t < 0.3 ? 1 : 2];
+      case 'rola': return h.noAr ? ['rola', 5] : ['rola', Math.min(11, Math.floor((h.t / 0.42) * 12))];
+      case 'carga': return ['golpe1', h.t < 0.12 ? 2 : 5];
       case 'forte':
-        if (h.pesado === 'passa' || h.pesado === 'carga') return ['golpe1', k < 0.06 ? 1 : k < 0.86 ? 2 : 3];
-        if (h.pesado === 'gancho') return ['cima', k < 0.2 ? 0 : k < 0.72 ? 1 : 2];
-        if (h.pesado === 'giro') return k < 0.16 ? ['golpe1', 0] : k < 0.5 ? ['golpe1', 2] : k < 0.8 ? ['golpe2', 1] : ['golpe1', 3];
-        if (h.pesado === 'salto') return h.noChao ? ['golpe3', k < 0.9 ? 2 : 3] : ['golpe3', h.vy < 0 ? 0 : 1];
-        return ['golpe3', k < 0.14 ? 0 : k < 0.28 ? 1 : k < 0.75 ? 2 : 3];
-      case 'mira': return ['arco', h.t < 0.1 ? 0 : h.t < 0.3 ? 1 : 2];
-      case 'soltou': return ['arco', 3];
-      case 'magia': return ['magia', k < 0.22 ? 0 : k < 0.48 ? 1 : k < 0.75 ? 2 : 3];
+        if (h.pesado === 'passa' || h.pesado === 'carga') return ['golpe1', fases(k, [0.06, 0.86], [[4, 5], [6, 9], [10, 11]])];
+        if (h.pesado === 'gancho') return ['cima', fases(k, [0.2, 0.72], [[2, 5], [6, 9], [10, 11]])];
+        if (h.pesado === 'giro') return k < 0.16 ? ['golpe1', faixa(1, 5, k / 0.16)] : k < 0.5 ? ['golpe1', 7] : k < 0.8 ? ['golpe2', 5] : ['golpe1', 10];
+        if (h.pesado === 'salto') return h.noChao ? ['golpe3', k < 0.9 ? 7 : 9] : ['golpe3', h.vy < 0 ? 3 : 5];
+        return ['golpe3', fases(k, [0.14, 0.28, 0.75], [[1, 2], [3, 5], [6, 8], [9, 11]])];
+      case 'mira': return ['arco', h.t < 0.1 ? 0 : 1];
+      case 'soltou': return ['arco', 0];
+      case 'magia': return ['magia', Math.min(11, Math.floor(k * 12))];
       case 'golpe':
-        if (h.dirGolpe === 'cima') return ['cima', k < 0.22 ? 0 : k < 0.7 ? 1 : 2];
-        if (h.dirGolpe === 'baixo') return ['baixo', 0];
+        if (h.dirGolpe === 'cima') return ['cima', fases(k, [0.22, 0.7], [[2, 5], [6, 9], [10, 11]])];
+        if (h.dirGolpe === 'baixo') return ['baixo', k < 0.3 ? 0 : 1];
         if (h.ficha.arma.estoca) { // estocadas: a segunda recolhe menos, a terceira entra mais
-          if (h.combo === 2) return ['golpe1', k < 0.08 ? 3 : k < 0.2 ? 1 : k < 0.72 ? 2 : 3];
-          return ['golpe1', k < (h.final ? 0.22 : 0.1) ? 0 : k < (h.final ? 0.34 : 0.24) ? 1 : k < 0.76 ? 2 : 3];
+          if (h.combo === 2) return ['golpe1', fases(k, [0.08, 0.2, 0.72], [[10, 10], [4, 5], [6, 9], [10, 11]])];
+          return ['golpe1', fases(k, [h.final ? 0.22 : 0.1, h.final ? 0.34 : 0.24, 0.76], [[1, 2], [3, 5], [6, 9], [10, 11]])];
         }
-        if (h.pg && h.pg.a === 'golpe2') return ['golpe2', k < 0.24 ? 0 : k < 0.72 ? 1 : 2];
-        if (h.pg && h.pg.a === 'golpe3') return ['golpe3', k < 0.18 ? 0 : k < 0.32 ? 1 : k < 0.78 ? 2 : 3];
-        return ['golpe1', k < 0.1 ? 0 : k < 0.24 ? 1 : k < 0.72 ? 2 : 3];
+        if (h.pg && h.pg.a === 'golpe2') return ['golpe2', fases(k, [0.24, 0.72], [[2, 3], [4, 6], [7, 11]])];
+        if (h.pg && h.pg.a === 'golpe3') return ['golpe3', fases(k, [0.18, 0.32, 0.78], [[1, 2], [3, 5], [6, 8], [9, 11]])];
+        return ['golpe1', fases(k, [0.1, 0.24, 0.72], [[1, 2], [3, 5], [6, 9], [10, 11]])];
     }
-    if (!h.noChao) return ['pulo', h.vy < -420 ? 1 : h.vy < -170 ? 2 : h.vy < 130 ? 3 : h.vy < 380 ? 4 : 5];
-    if (h.amassa > 0.45 && Math.abs(h.vx) < 60) return ['pulo', 0];
-    if (Math.abs(h.vx) > 16) return ['correr', Math.floor(h.andou / 13.5) % 8];
-    const c = tempo % 4; return ['parado', c < 1.4 ? 0 : c < 2.1 ? 1 : c < 3.2 ? 3 : 1];
+    if (!h.noChao) return ['pulo', h.vy < -420 ? 2 : h.vy < -170 ? 3 : h.vy < -40 ? 4 : h.vy < 60 ? 5 : h.vy < 200 ? 6 : h.vy < 380 ? 7 : 8];
+    if (h.amassa > 0.45 && Math.abs(h.vx) < 60) return ['pulo', 10];
+    if (Math.abs(h.vx) > 16) return ['correr', correrQ(h.andou)];
+    return ['parado', Math.floor(tempo * 5) % 8];
   }
   // o corpo muda a cada reino: a folha de pele do reino (carregada só quando precisa) e o cabelo que cresce
   const PELE = { brasa: 'brasa', ferro: 'ferro', ruina: 'ruina', estrela: 'ruina', semideus: 'ruina', divino: 'ruina' }, CABELO = { barro: 0, brasa: 6, ferro: 12, ruina: 18, estrela: 24, semideus: 30, divino: 34 }, pedida = {};
@@ -444,29 +483,52 @@
     const k = a[0] + Math.min(a[1] - 1, n), sx = (k % B.cols) * B.q, sy = Math.floor(k / B.cols) * B.q;
     q.save(); q.translate(Math.round(x), Math.round(y)); q.scale((o && o.dir) || 1, 1);
     if (o && o.sx) q.scale(o.sx, o.sy);
-    const arma = o && o.arma, est = arma && C.ARMAS[arma] && C.ARMAS[arma].estoca, tab = est ? MAO_LANCA : MAO, m = arma && tab[anim] && tab[anim][Math.min(tab[anim].length - 1, n)];
-    const poeArma = () => { const p = A2.armas && A2.armas[arma]; if (!p) return; q.save(); q.translate(m[0] - 50, m[1] - PE); q.rotate(((m[2] + (o.giro || 0)) * Math.PI) / 180); const pg = A2.pega && A2.pega[arma], pega = est ? m[4] : pg ? pg[0] : 5; q.drawImage(img.armas, p[0], p[1], p[2], p[3], -pega, -(pg ? pg[1] : Math.round(p[3] / 2)), p[2], p[3]); q.restore(); };
+    const arma = o && o.arma, est = arma && C.ARMAS[arma] && C.ARMAS[arma].estoca, tab = est ? MAO_LANCA : MAO, m0 = arma && tab[anim] && tab[anim][Math.min(tab[anim].length - 1, n)];
+    // fora dos golpes a arma vai nas costas: o cabo no ombro, a cabeça para baixo, atrás do corpo (a lança em pé, inclinada)
+    const ol = B.olho && B.olho[k], m = m0 || (arma && ol ? [ol[0] - 10, ol[1] + 12, est ? -64 : 116, 1, 22] : null);
+    const va = visArma(arma), poeArma = () => { const p = A2.armas && A2.armas[va]; if (!p) return; q.save(); q.translate(m[0] - 50, m[1] - PE); q.rotate(((m[2] + (o.giro || 0)) * Math.PI) / 180); const pg = A2.pega && A2.pega[va], pega = est ? m[4] : pg ? pg[0] : 5; q.drawImage(img.armas, p[0], p[1], p[2], p[3], -pega, -(pg ? pg[1] : Math.round(p[3] / 2)), p[2], p[3]); if (D.marcaArma) D.marcaArma(q, arma, p, -pega, -(pg ? pg[1] : Math.round(p[3] / 2))); q.restore(); };
     if (m && m[3]) poeArma();
-    if (!(o && o.sil) && !['prata', 'placas', 'ferro', 'couro', 'peles'].includes(roupa)) cabelo(q, k);
+    if (!B.chama && !(o && o.sil) && !['prata', 'placas', 'ferro', 'couro', 'peles'].includes(roupa)) cabelo(q, k);
     q.drawImage((o && o.sil ? silhueta(im, o.sil, 'h' + roupa) : im), sx, sy, B.q, B.q, -50, -PE, B.q, B.q);
     if (m && !m[3]) poeArma();
     if (o && o.branco) { q.globalAlpha = o.branco; q.drawImage(silhueta(im, '#ffffff', 'h' + roupa), sx, sy, B.q, B.q, -50, -PE, B.q, B.q); }
     q.restore();
   }
   D.quadroHeroi = quadroHeroi;
+  // os olhos acesos deixam um rastro de luz quando ele corre e bate; o cabelo de chama solta brasas
+  const rastroOlho = [];
+  function olhoHeroi(h, anim, n) {
+    const a = B.anims[anim]; if (!a || !B.olho) return;
+    const ol = B.olho[a[0] + Math.min(a[1] - 1, n)]; if (!ol) return;
+    const kc = J.crianca ? J.crianca() : 1, e = kc < 1 ? 0.7 + 0.3 * (kc - 0.55) / 0.45 : 1;
+    const ex = h.x + h.dir * (ol[0] - 50) * e, ey = h.y + 1 + (ol[1] - PE) * e + (h.degrau > 0 ? h.degrau * 60 : 0);
+    const rapido = Math.abs(h.vx) > 120 || ['golpe', 'forte', 'arremate', 'rola', 'mergulho', 'assina'].includes(h.estado) || !h.noChao;
+    rastroOlho.push({ x: ex, y: ey, t: tempo, v: rapido }); while (rastroOlho.length && tempo - rastroOlho[0].t > 0.22) rastroOlho.shift();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = 1; i < rastroOlho.length; i++) {
+      const p0 = rastroOlho[i - 1], p1 = rastroOlho[i]; if (!p1.v || Math.hypot(p1.x - p0.x, p1.y - p0.y) > 60) continue;
+      const vida = 1 - (tempo - p1.t) / 0.22; if (vida <= 0) continue;
+      g.globalAlpha = vida * 0.55; g.strokeStyle = '#ff8a2a'; g.lineWidth = 3 * vida + 0.5; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+      g.globalAlpha = vida * 0.9; g.strokeStyle = '#ffe6a0'; g.lineWidth = 1.2 * vida + 0.3; g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
+    }
+    g.globalAlpha = 0.9; g.fillStyle = '#fff0c0'; g.fillRect(Math.round(ex) - 1, Math.round(ey), 2, 1);
+    g.restore();
+    if (!['morto', 'dorme'].includes(h.estado)) { brilhos.push([ex - h.dir * 4, ey - 6, 34, '255,150,60', 0.35]); if (Math.random() < (rapido ? 0.3 : 0.1)) J.poe({ tipo: 'brasa', x: ex - h.dir * (4 + Math.random() * 8), y: ey - 8 - Math.random() * 6, vx: -h.vx * 0.15 + (Math.random() - 0.5) * 16, vy: -30 - Math.random() * 20, vida: 0.6, max: 0.6, cor: Math.random() < 0.5 ? '#ffb050' : '#ff7a2a', tam: 1.2 }); }
+  }
   function desenhaHeroi(h) {
     const [anim, n] = pose(h); h.anim = anim; h.quadro = n;
     let sx = 1, sy = 1;
-    if (h.estado === 'dorme' && anim === 'dormir' && n >= 4) sy = 1 + Math.sin(tempo * 1.7) * 0.025;
+    if (h.estado === 'dorme' && anim === 'dormir' && n >= 5) sy = 1 + Math.sin(tempo * 1.7) * 0.025;
     if (h.estado === 'livre' && h.noChao && Math.abs(h.vx) < 10 && !(h.amassa > 0)) sy = 1 + Math.sin(tempo * 2.1) * 0.012;
     if (h.estado === 'livre') { if (h.amassa > 0) { sx = 1 + h.amassa * 0.1; sy = 1 - h.amassa * 0.12; } else if (!h.noChao && h.vy < -300) { sx = 0.96; sy = 1.05; } }
     const kc = J.crianca ? J.crianca() : 1; if (kc < 1) { const e = 0.7 + 0.3 * (kc - 0.55) / 0.45; sx *= e; sy *= e; }
     const treme = h.estado === 'carga' ? (Math.random() - 0.5) * (h.cheia ? 2 : 1) : 0;
     if (h.estado !== 'morto') sombra(h.x, h.y, 14);
-    const inv = J.save.inv, arma = h.estado === 'cava' ? (inv.pa_ferro > 0 ? 'pa_ferro' : 'pa') : h.estado === 'minera' ? (inv.picareta_ferro > 0 ? 'picareta_ferro' : 'picareta') : ['golpe', 'forte', 'carga', 'livre', 'dor', 'arremate', 'mergulho'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
+    // cavando, a pá já vem desenhada no corpo; minerando, a picareta vai na mão; no resto, a arma vai na mão ou nas costas
+    const inv = J.save.inv, arma = h.estado === 'cava' ? null : h.estado === 'minera' ? (inv.picareta_ferro > 0 ? 'picareta_ferro' : 'picareta') : !['morto', 'nasce', 'dorme', 'cava', 'escala'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
     const k = h.dur ? h.t / h.dur : 0;
-    let giro = 0; // a arma acompanha o arco do golpe
-    if (h.estado === 'golpe' && h.dirGolpe === 'frente' && !h.ficha.arma.estoca) { const an = h.pg ? h.pg.a : 'golpe1'; if (an === 'golpe1' && k > 0.24 && !(h.final && h.ficha.arma.per === 'lamina')) giro = -70 + Math.min(1, (k - 0.24) / 0.25) * 90; if (an === 'golpe2' && k > 0.24) giro = 70 - Math.min(1, (k - 0.24) / 0.25) * 90; }
+    let giro = 0; // a arma acompanha o arco do golpe (o herói de chama já tem a mão quadro a quadro)
+    if (!B.chama && h.estado === 'golpe' && h.dirGolpe === 'frente' && !h.ficha.arma.estoca) { const an = h.pg ? h.pg.a : 'golpe1'; if (an === 'golpe1' && k > 0.24 && !(h.final && h.ficha.arma.per === 'lamina')) giro = -70 + Math.min(1, (k - 0.24) / 0.25) * 90; if (an === 'golpe2' && k > 0.24) giro = 70 - Math.min(1, (k - 0.24) / 0.25) * 90; }
     const pisca = h.inv > 0 && h.estado !== 'dor' && h.estado !== 'rola' && Math.floor(h.inv * 18) % 2 === 0;
     if (J.save.tochaAcesa && !['rola', 'dorme', 'morto', 'nasce'].includes(h.estado)) tochaNaMao(h, anim);
     if (h.estado === 'pesca') linhaPesca(h);
@@ -475,6 +537,7 @@
     if (h.vento > 0) { g.globalAlpha *= 0.9; }
     quadroHeroi(g, J.save.roupa, anim, n, h.x + treme, h.y + 1 + (h.degrau > 0 ? h.degrau * 60 : 0), { dir: h.dir, sx, sy, arma, giro, branco: h.estado === 'dor' && h.t < 0.1 ? 0.8 : h.cheia ? 0.15 + 0.15 * Math.sin(tempo * 30) : 0 });
     g.globalAlpha = 1;
+    if (B.chama) olhoHeroi(h, anim, n);
     if (h.veneno > 0) { g.globalAlpha = 0.25 + 0.15 * Math.sin(tempo * 8); quadroHeroi(g, J.save.roupa, anim, n, h.x, h.y + 1, { dir: h.dir, sil: '#8ac030' }); g.globalAlpha = 1; }
     if (h.estado === 'golpe' || h.estado === 'forte') { arco(h); if (D.vivo && k > 0.25 && k < 0.7) D.vivo.corta(h); }
     if (h.estado === 'mira') { const k2 = Math.min(1, h.t / 0.8); g.fillStyle = h.cheia ? '#ffe2a0' : '#c9bfa2'; g.fillRect(h.x - 12, h.y - 74, 24 * k2, 2); const am = J.anguloMira(h, k2); flecha(h.x + h.dir * 14, h.y - 41, h.dir > 0 ? am : Math.PI - am); const v = 300 + 260 * k2, gv = 260 * (1.3 - k2); g.fillStyle = h.cheia ? '#ffe2a0' : '#e8e0c8'; for (let i = 2; i < 16; i++) { const tt = i * 0.035, px = h.x + h.dir * 20 + h.dir * Math.cos(am) * v * tt, py = h.y - 41 + Math.sin(am) * v * tt + gv * tt * tt / 2; g.globalAlpha = 0.6 * (1 - i / 16); g.fillRect(Math.round(px), Math.round(py), 2, 2); } g.globalAlpha = 1; }
@@ -520,7 +583,8 @@
       g.save(); g.globalCompositeOperation = 'lighter'; const a0 = -Math.PI * 0.6, gi = p * Math.PI * 2.3; for (let i = 0; i < 26; i++) { const t = a0 + gi - i * 0.075; g.globalAlpha = (1 - i / 26) * (1 - p) * 0.9; g.fillStyle = i < 5 ? '#fff6dc' : '#ffb060'; const rx = Math.cos(t) * R * h.dir, ry = Math.sin(t) * R * 0.34; g.fillRect(cx + rx - 4, cy + 4 + ry - 4, 8, 8 - i * 0.2); } g.restore(); brilhos.push([cx, cy, 80, '255,190,110', (1 - p) * 0.7]); return;
     }
     const punho = J.save.arma === 'punho';
-    const corA = forte || h.investida ? '#ffe2a0' : h.final ? '#fff1c8' : '#f4f8ff', corB = forte ? '#ff8a30' : punho ? '#ff7a3a' : a.veneno ? '#a8d050' : h.final ? '#ffb060' : '#9fc8d8';
+    // o fogo do herói passa para tudo o que ele empunha: o rastro é de brasa
+    const corA = forte || h.investida ? '#ffe2a0' : h.final ? '#fff1c8' : '#ffe8b8', corB = forte ? '#ff8a30' : a.veneno ? '#a8d050' : h.final ? '#ffb060' : '#ff7a2a';
     g.save(); g.globalCompositeOperation = 'lighter';
     if ((a.estoca || reto || pes === 'passa' || (punho && h.pg && h.pg.a === 'golpe1')) && h.dirGolpe === 'frente' && (!forte || pes === 'passa' || pes === 'carga')) {
       const len = R * (0.55 + p * 0.75), y = cy + (punho ? -8 : 2), x1 = cx + h.dir * len;

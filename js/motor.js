@@ -122,7 +122,7 @@
     f.def = Math.min(0.64, r.def + nv('corpo') * 0.008 + (s.reforco[s.roupa] || 0) * 0.03);
     f.vel = 1 + nv('pernas') * 0.012 + (tem('lobo', 2) ? 0.12 : 0);
     f.pulo = 1 + Math.min(0.14, nv('pernas') * 0.006);
-    f.dano = a.dano * (1 + nv(a.per) * C.BONUS) * (1 + (s.afiado[s.arma] || 0) * 0.04);
+    f.dano = a.dano * (1 + nv(a.per) * C.BONUS) * (1 + (s.afiado[s.arma] || 0) * 0.04) * (s.arma !== 'punho' && !a.tiro ? 1.12 : 1); // o fogo do barro deixa a arma mais forte
     f.magia = 1 + nv('magia') * 0.07;
     f.critico = (a.critico || 0.04) + (tem('goblin', 2) ? 0.15 : 0) + (amu('presas') ? 0.1 : 0);
     f.rola = 18 * (tem('lobo', 2) ? 0.5 : 1) * (r.rola || 1);
@@ -248,7 +248,7 @@
     fx({ tipo: 'estrela', x: ix, y: iy, vida: 0.12, max: 0.12, tam: forte ? 16 : 10, cor: '#fff6d8' });
     { const per = h.ficha.arma.per, ferro = ['adaga', 'espada', 'machado_ferro', 'lanca_prata'].includes(h.ficha.armaId); if (o.magia || o.deLonge || per === 'punho') som('acerto', 0.75, forte ? 0.8 : 1); else { som('acerto', 0.5, forte ? 0.8 : 1); som(per === 'porrete' ? 'madeira' : ferro ? 'lamina' : 'pedra', forte ? 0.55 : 0.4, per === 'porrete' ? 0.8 : per === 'machado' ? 0.75 : 1.05); } }
     if (crit) som('quebra', 0.35, 1.5); if (casca) { som('quebra', 0.4, 1.8); J.faiscas(ix, iy, 8, '#dfe8f0', 1.1); }
-    if (!o.magia) { h.sina = Math.min(h.ficha.sina, h.sina + (o.forte ? 13 : 7) * (amu('apito') ? 1.5 : 1) * (J.cl && J.cl('cinza') > 0.4 ? 1.35 : 1)); J.treina(h.ficha.arma.per, 1.2 + Math.min(4, d * 0.04)); if (tem('cobra', 2)) e.veneno = 4; if (h.ficha.arma.veneno) e.veneno = Math.max(e.veneno, h.ficha.arma.veneno); } else if (!o.deHum) J.treina('magia', 2.2);
+    if (!o.magia) { h.sina = Math.min(h.ficha.sina, h.sina + (o.forte ? 13 : 7) * (amu('apito') ? 1.5 : 1) * (J.cl && J.cl('cinza') > 0.4 ? 1.35 : 1)); J.treina(h.ficha.arma.per, 1.2 + Math.min(4, d * 0.04)); if (!o.deLonge) J.gastaArma(h, forte); if (tem('cobra', 2)) e.veneno = 4; if (h.ficha.arma.veneno) e.veneno = Math.max(e.veneno, h.ficha.arma.veneno); } else if (!o.deHum) J.treina('magia', 2.2);
     // o corpo do bicho sente: tranco para trás, faíscas na direção do corte; o último golpe do combo pesa mais
     e.tranco = forte ? 0.16 : 0.1; e.trancoDir = dir; if (!o.magia) for (let i = 0; i < (forte ? 7 : 4); i++) fx({ tipo: 'faisca', x: ix, y: iy + rnd(-4, 4), vx: dir * rnd(140, 340), vy: rnd(-90, 40), grav: 500, vida: rnd(0.12, 0.25), max: 0.25, cor: forte ? '#ffd27a' : '#fff1c8', tam: rnd(1, 2) });
     if (h.final && !o.magia && !o.deLonge && !o.deHum) { J.pausa = Math.max(J.pausa, 0.09); som('forte', 0.45, 0.72); J.soco = Math.max(J.soco || 0, 0.03); }
@@ -481,7 +481,7 @@
       const D = h.noAr ? (amu('pena') ? 0.32 : 0.26) : 0.42, k = h.t / D;
       h.vx = h.dir * (h.noAr ? 360 : 290) * (k < 0.7 ? 1 : 0.55);
       if (h.noAr) h.vy = Math.min(h.vy, 20);
-      if (h.noAr && (h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'rola', q: 0, vida: 0.22, max: 0.22, cor: '#c8744a' });
+      if (h.noAr && (h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'rola', q: 5, vida: 0.22, max: 0.22, cor: '#c8744a' });
       if (h.t > D) { h.estado = 'livre'; h.t = 0; }
     }
     if (h.vento > 0 && Math.abs(h.vx) > 80 && Math.random() < 0.35) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: h.anim || 'correr', q: h.quadro || 0, vida: 0.2, max: 0.2, cor: '#9fd8ff' });
@@ -489,7 +489,7 @@
     // investida: golpear no meio da esquiva
     if (h.estado === 'rola' && h.t > 0.12 && !h.noAr && J.ja.golpe > 0 && h.vigor > 0 && !f.arma.tiro) {
       J.ja.golpe = 0; h.combo = 0; comecaGolpe(h); h.investida = true; h.dirGolpe = 'frente'; h.dur = f.arma.tempo * 1.25; h.vx = h.dir * 300; h.combo = 1; h.final = false;
-      J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe1', q: 2, vida: 0.25, max: 0.25, cor: '#ffe2a0' });
+      J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe1', q: 7, vida: 0.25, max: 0.25, cor: '#ffe2a0' });
     }
     if (J.pref && J.pref.repete && e.golpe && !f.arma.tiro && !(J.ja.golpe > 0)) { h.segura = (h.segura || 0) + dt; if (h.segura > 0.28 && ((h.estado === 'livre' && h.noChao) || (h.estado === 'golpe' && h.t > h.dur * 0.5)) && h.vigor > f.arma.custo * 1.2) J.ja.golpe = 0.1; } else if (!e.golpe) h.segura = 0;
     const podeGolpe = h.estado === 'livre' || h.estado === 'colhe' || (h.estado === 'golpe' && h.t > h.dur * 0.6);
@@ -511,7 +511,7 @@
     else if (forteNovo && !h.noChao && h.estado === 'livre' && h.vigor > 0 && !f.arma.tiro) { J.golpeId++; h.estado = 'mergulho'; h.t = 0; h.acertou = new Set(); h.vx = h.dir * 60; h.vy = 980; gasta(h, 14); som('forte', 0.6, 1.3); }
     if (h.estado === 'arremate') passoArremate(h, dt);
     if (h.estado === 'assina') passoAssina(h, dt);
-    if (h.estado === 'mergulho') { h.vy = Math.max(h.vy, 900); if ((h.t * 60 | 0) % 2 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe3', q: 1, vida: 0.18, max: 0.18, cor: '#ffe2a0' }); if (h.t > 1.6) { h.estado = 'livre'; h.t = 0; } }
+    if (h.estado === 'mergulho') { h.vy = Math.max(h.vy, 900); if ((h.t * 60 | 0) % 2 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'baixo', q: 0, vida: 0.18, max: 0.18, cor: '#ffe2a0' }); if (h.t > 1.6) { h.estado = 'livre'; h.t = 0; } }
     if (h.estado === 'livre' && e.forte && h.vigor > 0 && h.noChao && !(J.ja.golpe > 0) && (!f.arma.tiro || (s.inv.flecha || 0) >= 3)) { h.estado = 'carga'; h.t = 0; h.carga = 0; sopro('carga'); }
     if (h.estado === 'carga') {
       h.carga += dt;
@@ -526,7 +526,7 @@
       if (h.estado === 'forte' && h.pesado === 'salto') { if (h.racha && k > 0.95) h.t = h.dur * 0.94; }
       else if (k > (h.estado === 'forte' && ['passa', 'carga'].includes(h.pesado) ? 0.05 : 0.22) && k < (h.estado === 'forte' && ['passa', 'carga'].includes(h.pesado) ? 0.85 : 0.62)) acertaComGolpe(h);
       if (h.estado === 'forte' && h.pesado === 'onda' && !h.ondaFeita && k > 0.45 && h.noChao) { h.ondaFeita = true; J.magias.push({ tipo: 'onda', x: h.x + h.dir * 26, y: h.y, d: h.dir, t: 0, dur: 0.5, alc: 120 + 130 * (h.forcaCarga || 0), dano: f.dano * (0.6 + 0.6 * (h.forcaCarga || 0)), ja: new Set(), cor: '#d8b070' }); } else if (h.estado !== 'forte') h.ondaFeita = false;
-      if (h.estado === 'forte' && ['passa', 'carga'].includes(h.pesado) && k < 0.7) { h.vx = h.dir * Math.max(260, Math.abs(h.vx)); if ((h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe1', q: 2, vida: 0.22, max: 0.22, cor: '#ffe2a0' }); }
+      if (h.estado === 'forte' && ['passa', 'carga'].includes(h.pesado) && k < 0.7) { h.vx = h.dir * Math.max(260, Math.abs(h.vx)); if ((h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe1', q: 7, vida: 0.22, max: 0.22, cor: '#ffe2a0' }); }
       // o terceiro golpe pesado e o forte batem no chão
       if (!h.bateu && h.noChao && k > 0.45 && ((h.estado === 'forte' && !['passa', 'carga', 'salto', 'giro', 'gancho'].includes(h.pesado)) || (h.estado === 'golpe' && h.final && f.arma.quebra >= 1.4))) { h.bateu = true; const bx = h.x + h.dir * 26; J.faiscas(bx, h.y - 2, h.estado === 'forte' ? 18 : 8, '#8a7458', 1, 'pedra'); poeira(bx, h.y, 7, h.dir); treme(h.estado === 'forte' ? 5 : 3); som('quebra', 0.4, 0.8); }
     }
@@ -597,7 +597,7 @@
       som(f.arma.per === 'lamina' || f.arma.per === 'espada' ? 'corte' : 'golpe', 0.4, 1 + i * 0.08);
       for (const q of J.inimigos) if (q.vivo && cruza(box, caixa(q))) { h.acertou.add(q); feriInimigo(q, f.dano * A.d * (ult ? A.fim : 1), Math.sign(q.x - h.x) || h.dir, { forte: ult, quebra: f.arma.quebra * (ult ? 2.2 : 0.8), empurra: ult ? 2 : 0.6, y: h.y - 34 }); if (A.joga && ult && q.vivo && !q.T.chefe) { q.vy = -380; q.noChao = false; } }
       if (A.onda && ult) { for (const d of [-1, 1]) J.magias.push({ tipo: 'onda', x: h.x + d * 22, y: h.y, d, t: 0, dur: 0.45, alc: 150, dano: f.dano * 0.9, ja: new Set() }); treme(6); }
-      J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: ['golpe1', 'golpe2', 'golpe3'][i % 3], q: 2, vida: 0.2, max: 0.2, cor: '#ffe2a0' });
+      J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: ['golpe1', 'golpe2', 'golpe3'][i % 3], q: [7, 5, 7][i % 3], vida: 0.2, max: 0.2, cor: '#ffe2a0' });
     }
     if (h.t > h.dur) { h.estado = 'livre'; h.t = 0; h.combo = 0; }
   }
@@ -744,7 +744,7 @@
   J.criar = function (r) {
     const s = J.save; if (!J.pode(r) || J.jaTem(r)) return false;
     let peso = 0; for (const m in r.custo) { s.inv[m] -= r.custo[m]; peso += r.custo[m]; }
-    if (r.tipo === 'arma') { s.armas.push(r.id); s.arma = r.id; if (C.ARMAS[r.id].tiro) s.inv.flecha = (s.inv.flecha || 0) + 6; }
+    if (r.tipo === 'arma') { s.armas.push(r.id); s.arma = r.id; if (s.desg) delete s.desg[r.id]; if (C.ARMAS[r.id].tiro) s.inv.flecha = (s.inv.flecha || 0) + 6; }
     else if (r.tipo === 'roupa') { s.roupas.push(r.id); s.roupa = r.id; avisa('roupa', r.id); }
     else if (r.tipo === 'amuleto') { s.amuletos.push(r.id); J.poeAmuleto(r.id); }
     else if (r.vai === 'curativo') s.inv.curativo = (s.inv.curativo || 0) + 1;
@@ -754,6 +754,18 @@
     if (J.aoCriar) J.aoCriar(r);
     J.treina('oficio', 3 + peso * 1.4); J.recalcular(); som('minerar', 0.7); J.salvar(); avisa('criou', r);
     return true;
+  };
+  // o fogo do herói fortalece a arma e a racha por dentro: a cada golpe ela gasta; quanto melhor o material, mais aguenta
+  J.vidaArma = (id) => (/prata/.test(id) ? 340 : /ferro/.test(id) || id === 'espada' || id === 'adaga' ? 230 : /osso|presa|arpao/.test(id) ? 150 : 90);
+  J.gastaArma = function (h, forte) {
+    const s = J.save, id = s.arma, A = C.ARMAS[id]; if (id === 'punho' || !A || A.tiro) return;
+    s.desg = s.desg || {}; const antes = s.desg[id] || 0, d = (s.desg[id] = antes + (forte ? 1.7 : 1) / J.vidaArma(id));
+    if (antes < 0.75 && d >= 0.75) { texto(h.x, h.y - 80, (J.nomeArma ? J.nomeArma(id) : A.nome) + ' está rachando', '#ffb060', true); som('quebra', 0.3, 1.4); }
+    if (d < 1) return;
+    delete s.desg[id]; delete s.afiado[id]; s.armas = s.armas.filter((a) => a !== id); s.arma = 'punho';
+    texto(h.x, h.y - 84, (J.nomeArma ? J.nomeArma(id) : A.nome) + ' se partiu: faça outra', '#ff8a3a', true);
+    som('quebra', 1, 0.6); treme(6); J.faiscas(h.x + h.dir * 24, h.y - 40, 22, '#ff9a40', 1.5, 'brasa'); J.anel(h.x + h.dir * 20, h.y - 40, 40, '#ff8a3a', 0.4, 3);
+    J.recalcular(); J.salvar(); avisa('arma', 'punho');
   };
   J.empunhar = function (id) { if (!J.save.armas.includes(id) || (J.heroi && J.heroi.estado === 'golpe')) return; J.save.arma = id; J.recalcular(); som(['espada', 'adaga'].includes(id) ? 'saca' : 'pegar', 0.45, 0.9); J.salvar(); avisa('arma', id); };
   J.proximaArma = function () { const l = C.ORDEM_ARMAS.filter((a) => J.save.armas.includes(a)); if (l.length < 2) return; J.empunhar(l[(l.indexOf(J.save.arma) + 1) % l.length]); };
