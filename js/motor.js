@@ -169,7 +169,7 @@
     J.inimigos = []; J.balas = []; J.magias = []; J.mortos = [];
     for (const i of F.atual.inimigos) {
       const tp = C.TIPOS[i.t];
-      if (tp.chefe && J.save.chefes[i.t]) continue;
+      if (tp.chefe && J.save.chefes[i.t] && J.save.revanche !== i.t) continue;
       J.inimigos.push(nasce(i.t, i.x, i.y));
     }
     F.fecharArena(false); J.chefeAtivo = null; J.emb = null; if (J.poeGuardas) J.poeGuardas(); if (F.atual.fechos) F.fechar(false);
@@ -748,6 +748,7 @@
     else if (r.tipo === 'amuleto') { s.amuletos.push(r.id); J.poeAmuleto(r.id); }
     else if (r.vai === 'curativo') s.inv.curativo = (s.inv.curativo || 0) + 1;
     else if (r.vai === 'afiar') s.afiado[s.arma] = (s.afiado[s.arma] || 0) + 1;
+    else if (r.vai === 'reforja') { /* em J.aoCriar */ }
     else s.inv[r.id] = (s.inv[r.id] || 0) + r.qtd;
     if (J.aoCriar) J.aoCriar(r);
     J.treina('oficio', 3 + peso * 1.4); J.recalcular(); som('minerar', 0.7); J.salvar(); avisa('criou', r);

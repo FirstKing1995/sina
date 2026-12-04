@@ -71,7 +71,7 @@
     }
     const topoD = (d, ico, nome, sub) => { const t = el('div', 'd-topo'), m = el('div', 'd-ico'); m.append(ico); const x = el('div'); x.append(el('h2', '', nome)); if (sub) x.append(el('small', '', sub)); t.append(m, x); d.append(t); };
     const num = (d, l) => { const g = el('div', 'numeros'); for (const [a, b, dif] of l) { const q = el('div'); q.append(el('small', '', a), el('b', '', b)); if (dif) q.append(el('em', dif > 0 ? 'sobe' : 'desce', (dif > 0 ? '+' : '') + dif)); g.append(q); } d.append(g); };
-    const danoDe = (a) => Math.round(C.ARMAS[a].dano * (1 + J.nivel(C.ARMAS[a].per) * C.BONUS) * (1 + (J.save.afiado[a] || 0) * 0.04));
+    const danoDe = (a) => Math.round(C.ARMAS[a].dano * (1 + J.nivel(C.ARMAS[a].per) * C.BONUS) * (1 + (J.save.afiado[a] || 0) * 0.04) * (1 + (C.QUALIDADE && J.qualidade ? C.QUALIDADE[J.qualidade(a)][1] : 0)));
 
     // ---------- mochila ----------
     let boneco = null;
@@ -92,7 +92,7 @@
       const q = filtro.mochila || 'tudo', ve = (k) => q === 'tudo' || q === k;
       c.append(fichas([['tudo', 'Tudo'], ['armas', 'Armas'], ['vestir', 'Vestir'], ['comida', 'Comida'], ['mat', 'Materiais'], ['magia', 'Magias']], 'mochila', pinta));
       const g = [];
-      if (ve('armas')) g.push(['Armas', C.ORDEM_ARMAS.filter((a) => s.armas.includes(a)).map((a) => ({ id: 'arma_' + a, t: 'arma', v: a, ico: () => UI.iconeArma(a, 40), nome: C.ARMAS[a].nome + (s.afiado[a] ? ' +' + s.afiado[a] : ''), atual: s.arma === a, marca: s.arma === a ? 'certo' : null }))]);
+      if (ve('armas')) g.push(['Armas', C.ORDEM_ARMAS.filter((a) => s.armas.includes(a)).map((a) => ({ id: 'arma_' + a, t: 'arma', v: a, ico: () => UI.iconeArma(a, 40), nome: (J.nomeArma ? J.nomeArma(a) : C.ARMAS[a].nome) + (s.afiado[a] ? ' +' + s.afiado[a] : ''), atual: s.arma === a, marca: s.arma === a ? 'certo' : null }))]);
       if (ve('vestir')) g.push(['Roupas e amuletos', s.roupas.map((r) => ({ id: 'roupa_' + r, t: 'roupa', v: r, ico: () => icRoupa(r, 40), nome: C.ROUPAS[r].nome, atual: s.roupa === r, marca: s.roupa === r ? 'certo' : null })).concat(s.amuletos.map((a) => ({ id: 'amu_' + a, t: 'amu', v: a, ico: () => UI.item('a_' + a, 40), nome: C.AMULETOS[a].nome, atual: s.amu.includes(a), marca: s.amu.includes(a) ? 'certo' : null })))]);
       const mats = Object.keys(C.MAT).filter((m) => s.inv[m] > 0);
       if (ve('comida')) g.push(['Comida e remédio', mats.filter((m) => C.COMER[m]).map((m) => ({ id: 'mat_' + m, t: 'mat', v: m, ico: () => icMat(m, 40), nome: C.MAT[m], qtd: s.inv[m] }))]);

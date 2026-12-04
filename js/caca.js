@@ -280,3 +280,37 @@
     J.heroi = null; J.entrarArea('floresta'); J.salvar(); return true;
   };
 })();
+
+/* ---------- revanche dos donos (o Salão dos Deuses do Hollow Knight): lutar de novo com quem já caiu, mais duro ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k;
+  const { avisa } = K;
+  J.covilDe = (tipo) => F.IDS.find((id) => id.startsWith('covil_') && F.area(id).arena && F.area(id).arena.chefe === tipo);
+  J.revanche = function (tipo) { const s = J.save, id = J.covilDe(tipo); if (!id || !s.chefes[tipo]) return false; s.revanche = tipo; J.entrarArea(id, 'volta'); return true; };
+  const nasce0 = J.aoNascer; J.aoNascer = function (e) { if (nasce0) nasce0(e); if (e.T.chefe && J.save && J.save.revanche === e.tipo) { e.revanche = true; e.hp = e.hpMax = Math.round(e.hpMax * 1.6); e.forca = (e.forca || 1) * 1.35; } };
+  const entrar0 = J.entrarArea; J.entrarArea = function (id, porta) { const s = J.save; if (s && s.revanche && id !== J.covilDe(s.revanche)) s.revanche = null; return entrar0(id, porta); };
+  const venceu0 = J.venceuChefe; J.venceuChefe = function (e) {
+    venceu0(e); if (!e.revanche) return; const s = J.save; s.revanche = null; s.revanches = s.revanches || {}; s.revanches[e.tipo] = (s.revanches[e.tipo] || 0) + 1;
+    for (const m of ['prata', 'prata', 'prata', 'prata', 'ferro', 'ferro', 'ferro', 'curativo']) J.restos.push({ m, x: e.x, y: e.y - 30, vx: (Math.random() - 0.5) * 180, vy: -240, w: 6, h: 8, t: 0 });
+    for (const k in s.per) J.treina(k, 10); avisa('revanche', e); J.salvar();
+  };
+})();
+
+/* ---------- qualidade das armas (o espólio do Dead Cells): comum, boa, rara, lendária ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, C = window.Dados, K = J.k;
+  const { texto, som } = K;
+  C.QUALIDADE = [['comum', 0, 0, '#c9bfa2'], ['boa', 0.08, 0, '#9fd890'], ['rara', 0.16, 0.03, '#8fc0ff'], ['lendária', 0.27, 0.06, '#ffb060']];
+  C.RECEITAS.push({ id: 'reforja', tipo: 'item', nome: 'Reforjar a arma na mão', vai: 'reforja', custo: { prata: 2, ferro: 2 }, oficio: 3, desc: 'Bate de novo a arma que está na mão: pode subir de qualidade (nunca cai).' });
+  const sorteia = () => { const o = J.nivel('oficio'), r = Math.random(); return r < 0.02 + o * 0.005 ? 3 : r < 0.1 + o * 0.012 ? 2 : r < 0.35 + o * 0.015 ? 1 : 0; };
+  J.qualidade = (a) => (J.save && J.save.qual && J.save.qual[a]) || 0;
+  J.nomeArma = (a) => C.ARMAS[a].nome + (J.qualidade(a) ? ' ' + C.QUALIDADE[J.qualidade(a)][0] : '');
+  const criar0 = J.aoCriar; J.aoCriar = function (r) {
+    if (criar0) criar0(r); const s = J.save; s.qual = s.qual || {};
+    if (r.tipo === 'arma') { const q = sorteia(); s.qual[r.id] = Math.max(s.qual[r.id] || 0, q); if (q) { const h = J.heroi; texto(h.x, h.y - 84, C.ARMAS[r.id].nome + ' ' + C.QUALIDADE[q][0], C.QUALIDADE[q][3], true); if (q >= 2) som('raro', 0.8, 1); } }
+    if (r.vai === 'reforja') { const a = s.arma, q = sorteia(), antes = s.qual[a] || 0; s.qual[a] = Math.max(antes, q); const h = J.heroi; texto(h.x, h.y - 84, s.qual[a] > antes ? 'Subiu: ' + C.QUALIDADE[s.qual[a]][0] : 'Não melhorou desta vez', s.qual[a] > antes ? C.QUALIDADE[s.qual[a]][3] : '#c9bfa2', true); }
+  };
+  const ficha0 = J.aoFicha; J.aoFicha = function (f) { if (ficha0) ficha0(f); const q = C.QUALIDADE[J.qualidade(f.armaId)]; if (q) { f.dano *= 1 + q[1]; f.critico += q[2]; } };
+})();
