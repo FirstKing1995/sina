@@ -193,6 +193,7 @@
       }
     }
     function titulos(c) {
+      if (C.FEITOS) { const s = J.save, fe = el('div', 'cartao alto'), tr = el('div', 'trilha'); let n = 0; for (const [nome, desc, f] of C.FEITOS) { const [a, b] = f(s), ok = a >= b; if (ok) n++; const m = el('div', 'medalha' + (ok ? ' ganha' : '')); m.append(UI.ico(ok ? 'taca' : 'cadeado')); const y = el('div'); y.append(el('b', '', nome), el('small', '', desc)); m.append(y, el('em', '', ok ? 'feito' : Math.min(a, b) + '/' + b)); tr.append(m); } const t = el('div', 'c-cab'); t.append(UI.ico('taca'), el('b', '', 'Feitos'), el('em', '', n + '/' + C.FEITOS.length)); fe.append(t, tr); c.append(fe); }
       const s = J.save, g = el('div', 'cartoes largos');
       for (const e in C.ESPECIES) {
         const n = s.mortes[e] || 0, q = el('div', 'cartao alto'), t = el('div', 'c-cab'); t.append(retratoBicho({ lobo: 'lobo', cobra: 'cobra', zumbi: 'zumbi', goblin: 'goblin', pedra: 'golem', mare: 'caranguejo', barro: 'boneco', mutante: 'queimado' }[e], true), el('b', '', C.ESPECIES[e].nome), el('em', '', n)); q.append(t);

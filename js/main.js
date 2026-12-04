@@ -191,6 +191,8 @@
     else if (tipo === 'gravida') conquista(s.hum.nome + ' espera um filho', 'Daqui a três noites. Até lá, ela precisa de você inteiro.', '#e8b0a0');
     else if (tipo === 'nasceu') batizar = true;
     else if (tipo === 'reino') conquista(x.grau === 0 ? 'Reino ' + x.R.nome : x.R.nome + ' ' + C.GRAUS[x.grau], x.grau === 0 ? x.R.desc + ' ' + x.R.corpo : 'Vida e dano sobem um pouco mais.', x.R.cor);
+    else if (tipo === 'luaSangue') { J.mostraArea('Lua de sangue', 'Esta noite eles batem mais forte e deixam o dobro.'); som('uivo', 0.9, 0.6); }
+    else if (tipo === 'lascas') conquista(x + ' Lascas do Criador', 'O barro lembra de quem o moldou: +6 de vida máxima.', '#ffd890');
     else if (tipo === 'desafio') conquista('Desafio do dia vencido', 'Prata, curativo e um pouco de tudo o que você sabe.' + (x.serie > 1 ? ' ' + x.serie + ' dias seguidos.' : ''), '#ffd890');
     else if (tipo === 'caderno' && x[1] >= 25) conquista(C.TIPOS[x[0]].nome + (x[1] >= 50 ? ': dominado' : ': estudado'), x[1] >= 50 ? '+8% de dano a mais nele.' : 'Você sabe a vida e o golpe dele, e tira 20% a mais do que ele derruba.', C.ESPECIES[C.TIPOS[x[0]].esp].cor);
     else if (tipo === 'caderno') { const B = C.BICHOS[x[0]]; if (B) conquista(x[1] === 1 ? 'Caderno: ' + C.TIPOS[x[0]].nome : x[1] === 4 ? C.TIPOS[x[0]].nome + ': hábitos' : C.TIPOS[x[0]].nome + ': fraqueza', x[1] === 1 ? B[0] : x[1] === 4 ? B[1] : B[2] + ' (+8% de dano)', C.ESPECIES[C.TIPOS[x[0]].esp].cor); }
@@ -305,6 +307,7 @@
     // já conhecidas: dá para voltar a qualquer fogueira acesa
     const lista = [];
     for (const id of F.IDS) if (s.visitas[id]) for (const o of F.area(id).fogos) if (s.fogos[o.id] && o.id !== f.id) lista.push([id, o]);
+    if (s.verdade1 && J.novaJornada) { c.append(el('h3', '', 'Nova Jornada' + (s.ng ? ' ' + (s.ng + 1) : '+'))); c.append(el('p', 'nota', 'O mundo começa de novo, mais duro (bichos com +45% de vida e +25% de golpe a cada volta). Você leva tudo: perícias, armas, roupas, magias, lascas, a vila e a família. Os donos voltam.')); const nb = botao('Começar a Nova Jornada', () => { nb.hidden = true; c.append(botao('Sim, recomeçar o mundo', () => { voltar(); J.novaJornada(); D.centrar(); areaVista = null; J.mostraArea('Nova Jornada ' + J.ng(), 'O barro lembra. O mundo também.'); })); }); c.append(nb); }
     if (J.desafioHoje) { const D0 = J.desafioHoje(); c.append(el('h3', '', 'Desafio do dia')); if (J.desafioFeito()) c.append(el('p', 'nota', 'Feito hoje. Amanhã tem outro. Desafios vencidos: ' + (s.desafios || 0) + (s.serie > 1 ? ' · ' + s.serie + ' dias seguidos' : '') + '.')); else c.append(el('p', 'nota', 'Uma masmorra com bichos ' + ((C.REGIOES[D0.reg] || {}).nome || '') + '. Regra de hoje: ' + D0.regra[0] + ' (' + D0.regra[1] + '). No fundo, um baú com prata e experiência.'), botao('Entrar no desafio', () => { voltar(); J.entraDesafio(); D.centrar(); areaVista = null; })); }
     if (lista.length) { c.append(el('h3', '', 'Caminhar até outra fogueira')); for (const [id, o] of lista) c.append(botao(o.nome + ' · ' + nomeArea(id), () => { s.area = id; s.x = o.x; s.y = o.y; J.entrarArea(id); s.fogo = { area: id, id: o.id }; D.centrar(); areaVista = null; voltar(); })); }
   }
@@ -374,7 +377,7 @@
     for (const id of ordem) {
       const A = F.area(id), m = s.mapa[id] || '', bloco = el('div', 'mapa' + (id === atual.id ? ' aqui' : '')), tot = A.marcos.length, vi = A.marcos.filter((q) => s.marcos[q.id]).length, bt = A.baus.length, bv = A.baus.filter((q) => s.baus[q.id]).length;
       const pct = Math.round((m.split('1').length - 1) / Math.max(1, Math.ceil(A.W / 20)) * 100);
-      bloco.append(el('b', '', nomeArea(id)), el('small', '', Math.min(100, pct) + '% andado' + (tot ? ' · lugares ' + vi + '/' + tot : '') + (bt ? ' · baús ' + bv + '/' + bt : '')));
+      bloco.append(el('b', '', nomeArea(id)), el('small', '', Math.min(100, pct) + '% andado' + (tot ? ' · lugares ' + vi + '/' + tot : '') + (bt ? ' · baús ' + bv + '/' + bt : '') + (J.lascasDe && J.lascasDe(A).length ? ' · lascas ' + J.lascasDe(A).filter((q) => (s.lascas || {})[q.id]).length + '/' + J.lascasDe(A).length : '') + (s.tumulo && s.tumulo.area === id ? ' · seu túmulo está aqui' : '')));
       const cv2 = el('canvas'), W = Math.max(220, Math.min(1400, Math.round(A.W * 0.62))), H2 = 74; cv2.width = W; cv2.height = H2; const q = cv2.getContext('2d'), kx = W / A.W, ky = H2 / 40, Y = (ty) => (ty - 6) * ky, R = C.REGIOES[A.regiao];
       q.fillStyle = '#0a1011'; q.fillRect(0, 0, W, H2);
       for (let k = 0; k < m.length; k++) if (m[k] === '1') { const x0 = k * 20, x1 = Math.min(A.W, x0 + 20); const gr = q.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, 'rgba(' + R.nevoa + ',0.10)'); gr.addColorStop(1, 'rgba(' + R.nevoa + ',0.30)'); q.fillStyle = gr; q.fillRect(x0 * kx, 0, (x1 - x0) * kx + 1, H2); for (let tx = x0; tx < x1; tx++) { q.fillStyle = 'rgb(' + R.terra.map((v) => v + 16).join(',') + ')'; q.fillRect(tx * kx, Y(A.topo[tx]), kx + 1, H2); q.fillStyle = 'rgba(' + R.nevoa + ',0.9)'; q.fillRect(tx * kx, Y(A.topo[tx]), kx + 1, 1.5); } for (const e of A.escuros) if (!e.oco && e.x0 / 16 < x1 && e.x1 / 16 > x0) { q.fillStyle = 'rgb(' + R.terra.map((v) => v + 16).join(',') + ')'; const a = Math.max(x0, e.x0 / 16), b = Math.min(x1, e.x1 / 16); q.fillRect(a * kx, Y(e.y0 / 16 - 6), (b - a) * kx, 6 * ky); } }
@@ -384,12 +387,14 @@
       for (const p of A.marcos) if (s.marcos[p.id]) ponto(p.x, p.y, CORES.marco, 3, 'l');
       for (const b of A.baus) if (!s.baus[b.id] && visto(b.x) && (s.amu.includes('olho') || !A.escuros.some((e) => e.oco && b.x > e.x0 && b.x < e.x1 && !A.fracas.some((f) => s.fracas[f.id] && f.c0 * 16 >= e.x0 && f.c1 * 16 <= e.x1)))) ponto(b.x, b.y, CORES.bau, 2.5, 'q');
       for (const p of A.circulos) if (visto(p.x)) ponto(p.x, p.y, CORES.circulo, 3);
-      for (const p of A.portas) if (visto(p.x)) ponto(p.x, p.y, p.id === 'covil' ? CORES.covil : CORES.porta, 3.5, 'q');
+      const oculta = (p) => p.secreta && !(s.secretas && s.secretas[id]);
+      if (s.tumulo && s.tumulo.area === id) ponto(s.tumulo.x, s.tumulo.y, '#ffb060', 4.5, 'q');
+      for (const p of A.portas) if (visto(p.x) && !oculta(p)) ponto(p.x, p.y, p.id === 'covil' ? CORES.covil : CORES.porta, 3.5, 'q');
       for (const f of A.fogos) if (visto(f.x)) ponto(f.x, f.y, s.fogos[f.id] ? CORES.fogo : CORES.apagado, 3.5);
       if (id === atual.id) { const h = J.heroi, px = h.x / 16 * kx, py = Y(h.y / 16) - 14; q.fillStyle = '#05080a'; q.beginPath(); q.moveTo(px - 6, py - 5); q.lineTo(px + 6, py - 5); q.lineTo(px, py + 6); q.fill(); q.fillStyle = CORES.voce; q.beginPath(); q.moveTo(px - 4.5, py - 4); q.lineTo(px + 4.5, py - 4); q.lineTo(px, py + 4); q.fill(); }
       const rol = el('div', 'mapa-rola'); rol.append(cv2); bloco.append(rol);
       const ls = A.marcos.filter((p) => s.marcos[p.id]); if (ls.length) bloco.append(el('small', 'lugares', ls.map((p) => p.nome).join(' · ')));
-      const pt = A.portas.filter((p) => visto(p.x)); if (pt.length) bloco.append(el('small', 'lugares', 'Passagens: ' + pt.map((p) => p.nome).join(' · ')));
+      const pt = A.portas.filter((p) => visto(p.x) && !oculta(p)); if (pt.length) bloco.append(el('small', 'lugares', 'Passagens: ' + pt.map((p) => p.nome).join(' · ')));
       c.append(bloco);
       if (id === atual.id) requestAnimationFrame(() => { rol.scrollLeft = J.heroi.x / 16 * kx - rol.clientWidth / 2; });
     }

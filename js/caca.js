@@ -216,3 +216,67 @@
     if (era) { s.desafio = F.diaDesafio(); s.desafios = (s.desafios || 0) + 1; s.serie = s.ultDesafio === F.diaDesafio() - 1 ? (s.serie || 0) + 1 : 1; s.ultDesafio = F.diaDesafio(); for (const m of ['prata', 'prata', 'prata', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: (Math.random() - 0.5) * 160, vy: -220, w: 6, h: 8, t: 0 }); for (const k in s.per) J.treina(k, 6); avisa('desafio', s); J.salvar(); }
   };
 })();
+
+/* ---------- lua de sangue (Terraria), lascas do Criador (as larvas de Hollow Knight) e feitos ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k;
+  const { som, texto, avisa } = K;
+  const hash = (n) => { let k = (n * 374761393) | 0; k = Math.imul(k ^ (k >>> 13), 1274126177); return ((k ^ (k >>> 16)) >>> 0) / 4294967296; };
+  // ---------- lua de sangue: algumas noites depois do quarto dia ----------
+  J.luaSangue = () => { const s = J.save; if (!s || s.dia < 4 || !J.ehNoite()) return false; const noite = s.hora >= 20 ? s.dia : s.dia - 1; return hash(noite * 31 + 7) < 0.22; };
+  let avisou = -1;
+  const nasce0 = J.aoNascer; J.aoNascer = function (e) { if (nasce0) nasce0(e); if (J.luaSangue && J.luaSangue() && !e.T.chefe) { e.sangue = true; e.hp = e.hpMax = Math.round(e.hpMax * 1.3); e.forca = (e.forca || 1) * 1.25; } };
+  const morre0 = J.aoMorrerInimigo; J.aoMorrerInimigo = function (e) { if (morre0) morre0(e); if (e.sangue && e.T.cai) for (const m in e.T.cai) if (Math.random() < Math.min(1, e.T.cai[m])) J.restos.push({ m, x: e.x, y: e.y - e.h / 2, vx: (Math.random() - 0.5) * 140, vy: -200, w: 6, h: 8, t: 0 }); };
+  // ---------- lascas do Criador: três escondidas em cada caminho ----------
+  C.MAT.lasca = 'Lasca do Criador';
+  J.lascasDe = function (A) {
+    if (A.lascas) return A.lascas; const l = (A.lascas = []); if (A.id.startsWith('covil') || ['lar', 'desafio'].includes(A.id) || A.id.startsWith('secreta')) return l;
+    const E = J.extras ? J.extras(A) : null, sem = A.W * 13 + A.id.length * 7;
+    if (E && E.arvores.length) { const a = E.arvores[Math.floor(hash(sem) * E.arvores.length)]; l.push({ id: A.id + '_l0', x: a.x - 12, y: a.y1 - 2, onde: 'no alto de uma árvore' }); }
+    if (A.escuros && A.escuros.length) { const q = A.escuros[Math.floor(hash(sem + 3) * A.escuros.length)]; const x = (q.x0 + q.x1) / 2; l.push({ id: A.id + '_l1', x, y: F.chao ? A.topo[Math.floor(x / 16)] * 16 : q.y1, onde: 'no escuro de uma gruta' }); }
+    const tx = Math.floor(A.W * (0.82 + hash(sem + 9) * 0.1)); l.push({ id: A.id + '_l2', x: tx * 16 + 8, y: A.topo[tx] * 16, onde: 'perto do fim do caminho' });
+    return l;
+  };
+  J.passoLascas = function () {
+    const s = J.save, h = J.heroi, A = F.atual; if (!s || !h || h.estado === 'morto') return; s.lascas = s.lascas || {};
+    for (const q of J.lascasDe(A)) if (!s.lascas[q.id] && Math.abs(q.x - h.x) < 20 && Math.abs(q.y - h.y) < 30) {
+      s.lascas[q.id] = 1; const n = Object.keys(s.lascas).length; som('raro', 0.9, 1.1); J.faiscas(q.x, q.y - 14, 30, '#ffd890', 1.4, 'brasa'); texto(h.x, h.y - 76, 'Lasca do Criador ' + n, '#ffd890', true);
+      if (n % 5 === 0) { s.lascaVida = (s.lascaVida || 0) + 6; J.recalcular(); avisa('lascas', n); }
+      J.salvar();
+    }
+  };
+  const ficha0 = J.aoFicha; J.aoFicha = function (f) { if (ficha0) ficha0(f); const s = J.save; if (s && s.lascaVida) f.vida = Math.round(f.vida + s.lascaVida); };
+  const passo0 = J.passoCaca; J.passoCaca = function (dt) {
+    if (passo0) passo0(dt); J.passoLascas();
+    const ls = J.luaSangue(), s = J.save; if (ls && avisou !== s.dia) { avisou = s.dia; avisa('luaSangue'); }
+  };
+  // ---------- feitos: o que já fez nesta vida e nas anteriores ----------
+  const soma = (o) => Object.values(o || {}).reduce((t, v) => t + (v || 0), 0);
+  C.FEITOS = [
+    ['Primeiro sangue', 'derrube um bicho', (s) => [soma(s.mortes), 1]], ['Caçador', 'derrube 200 bichos', (s) => [soma(s.mortes), 200]], ['Carrasco', 'derrube 1000 bichos', (s) => [soma(s.mortes), 1000]],
+    ['Dono dos caminhos', 'vença os quatro donos da floresta', (s) => [['alfa', 'rainha', 'carcereiro', 'chefe'].filter((k) => s.chefes[k]).length, 4]],
+    ['Fundo do Forno', 'vença o Coração Mutado', (s) => [s.chefes.mutacao ? 1 : 0, 1]], ['A primeira verdade', 'abra a Porta Antiga', (s) => [s.verdade1 ? 1 : 0, 1]],
+    ['Arsenal', 'tenha 8 armas', (s) => [s.armas.length - 1, 8]], ['Guarda-roupa', 'tenha 6 roupas', (s) => [s.roupas.length - 1, 6]],
+    ['Lascas', 'ache 15 Lascas do Criador', (s) => [Object.keys(s.lascas || {}).length, 15]], ['Todas as lascas', 'ache as 27 Lascas do Criador', (s) => [Object.keys(s.lascas || {}).length, 27]],
+    ['Escavador', 'abra 5 passagens escondidas', (s) => [Object.keys(s.secretas || {}).length, 5]], ['Todo dia', 'vença 7 desafios do dia', (s) => [s.desafios || 0, 7]],
+    ['Linhagem', 'continue a vida num filho', (s) => [(s.vida || 1) - 1, 1]], ['Casa cheia', 'tenha três filhos', (s) => [(s.prole || []).length, 3]],
+    ['Reino de Ferro', 'chegue ao reino Ferro', (s) => [J.reino ? Math.min(2, J.reino().i) : 0, 2]], ['Estudioso', 'domine 5 bichos no caderno (50 mortes)', (s) => [Object.values(s.abates || {}).filter((n) => n >= 50).length, 5]],
+    ['Mestre', 'chegue ao nível 15 numa perícia de arma', (s) => [Math.max(0, ...['punho', 'porrete', 'lamina', 'espada', 'machado', 'lanca', 'arco'].map((k) => (s.per[k] || {}).n || 0)), 15]],
+    ['Sobrevivente', 'viva 20 dias', (s) => [s.dia || 1, 20]],
+  ];
+})();
+
+/* ---------- Nova Jornada+ (as células de chefe do Dead Cells): o mundo de novo, mais duro, e você com tudo o que aprendeu ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, F = window.Fase, C = window.Dados;
+  J.ng = () => (J.save && J.save.ng) || 0;
+  const nasce0 = J.aoNascer; J.aoNascer = function (e) { if (nasce0) nasce0(e); const n = J.ng(); if (n) { e.hp = e.hpMax = Math.round(e.hpMax * (1 + 0.45 * n)); e.forca = (e.forca || 1) * (1 + 0.25 * n); } };
+  J.novaJornada = function () {
+    const s = J.save; if (!s.verdade1) return false;
+    s.ng = (s.ng || 0) + 1; s.chefes = {}; s.verdade1 = 0; s.baus = {}; s.emb = {}; s.fogos = {}; s.fogo = null; s.secretas = {}; s.rochas = {}; s.cenasNg = s.ng;
+    s.area = 'floresta'; s.x = null; s.hp = null; s.acampa = null; s.tumulo = null;
+    J.heroi = null; J.entrarArea('floresta'); J.salvar(); return true;
+  };
+})();

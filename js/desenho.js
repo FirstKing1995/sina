@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=38' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=39' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -107,6 +107,7 @@
     }
     raios(R); if (D.vivo) D.vivo.fundo(g, D.dt || 0);
     colossos(R); nevoa(R, 0.28);
+    if (J.luaSangue && J.luaSangue()) { g.fillStyle = 'rgba(150,20,16,0.2)'; g.fillRect(0, 0, VW, VH); }
     camadaArvores(0.34, 0.6, 150, 0.5, 11);
     nevoa(R, 0.34);
     camadaArvores(0.58, 0.34, 210, 0.85, 29);
@@ -151,6 +152,14 @@
   }
   // neblina rasteira: uma faixa fina que respira na altura dos pés (cemitério, alagado, vale, serra)
   const NEB = { forno: 0.14, mangue: 0.3, zumbis: 0.32, cobras: 0.26, vale: 0.16, lobos: 0.14, minas: 0.12 };
+  // lascas do Criador: um caco de barro dourado que flutua e brilha
+  function lascas(A) {
+    if (!J.lascasDe || !J.save) return; const s = J.save.lascas || {};
+    for (const q of J.lascasDe(A)) { if (s[q.id] || q.x < cam.x - 30 || q.x > cam.x + D.VW + 30) continue; const y = q.y - 24 + Math.sin(tempo * 2.4 + q.x) * 3, x = Math.round(q.x);
+      g.fillStyle = '#2a1608'; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 6, y - 2); g.lineTo(x + 2, y + 7); g.lineTo(x - 5, y + 3); g.lineTo(x - 4, y - 5); g.closePath(); g.fill();
+      g.fillStyle = '#e8b060'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 4, y - 2); g.lineTo(x + 1, y + 5); g.lineTo(x - 3, y + 2); g.lineTo(x - 3, y - 4); g.closePath(); g.fill(); g.fillStyle = '#fff2c0'; g.fillRect(x - 1, y - 5, 2, 3);
+      brilhos.push([x, y, 34 + Math.sin(tempo * 4 + x) * 4, '255,216,144', 0.55]); if (Math.random() < 0.05) J.poe({ tipo: 'brasa', x: x + (Math.random() - 0.5) * 8, y, vx: 0, vy: -20, vida: 0.8, max: 0.8, cor: '#ffd890', tam: 1.2 }); }
+  }
   // túmulo: um monte de barro com a marca de uma mão e uma brasa; guarda o que caiu na última morte
   function tumulo() {
     const t = J.save && J.save.tumulo; if (!t || t.area !== F.atual.id || t.x < cam.x - 40 || t.x > cam.x + D.VW + 40) return;
@@ -1081,6 +1090,7 @@
     for (const f of J.fx) if (f.tipo !== 'circulo') desenhaFx(f);
     if (window.PFX) { PFX.passo(dt || 0); PFX.desenha(g, cam.x - 60, cam.x + D.VW + 60); }
     if (D.vivo) D.vivo.frente(g); for (const d of A.decor) if (d.c === 2) prop(d.n, d.x, d.y, d);
+    lascas(A);
     neblinaChao(A, ox); agua(A, ox);
     ambiente(dt, ox, oy); desenhaAr();
     g.setTransform(1, 0, 0, 1, 0, 0);
