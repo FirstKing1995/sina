@@ -288,6 +288,16 @@
     'Moldou um peito. Dois olhos. Um medo.',
     'Soprou. E foi embora sem dizer por quê.',
   ];
+  // a abertura em vídeo narrada: [entra, sai, fala], em segundos do vídeo (arte-ia/cenas/abertura2/montar.sh)
+  C.NASCE_V = [
+    [1.5, 7.2, 'Antes de haver nome para as coisas, havia a floresta.'],
+    [9.4, 13.6, 'E alguém, que não quis ficar sozinho com ela,'],
+    [14.6, 19.5, 'desceu as mãos até o barro.'],
+    [21.8, 26.8, 'Moldou um peito. Dois olhos.'],
+    [30.3, 34.5, 'Um medo.'],
+    [36.3, 41.8, 'Soprou. E foi embora sem dizer por quê.'],
+    [43.8, 50.5, 'Você é o primeiro. E precisa continuar vivo.'],
+  ];
   C.ACORDA = ['Frio. É a primeira coisa que você sabe.', 'A segunda: precisa continuar vivo.'];
   C.MORTES = {
     lobo: 'Os lobos não deixaram nem o barro.', cobra: 'O veneno endureceu o barro por dentro.', zumbi: 'Agora você também está embaixo da terra.', goblin: 'Alguém usa sua orelha num colar.',

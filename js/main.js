@@ -53,14 +53,35 @@
     modo = 'nasce'; mostra('nasce'); telaCheia();
     if (window.Som) { Som.ligar(); Som.ambiente('cripta'); Som.musica(null); }
     $('n-pede').hidden = true; $('n-texto').textContent = ''; $('n-img').className = ''; $('n-luz').className = '';
+    if (nas) { clearInterval(nas.iv); clearTimeout(nas.tm); if (nas.v) nas.v.pause(); }
     nas = { t: 0, i: -1, part: [], fim: false };
     requestAnimationFrame(() => { $('n-img').className = 'vai'; $('n-luz').className = 'vai'; });
     // a abertura em vídeo, quando existe: o barro sobe de verdade por trás do texto
-    $('n-img').innerHTML = ''; if (!semIntro && (window.CENAS || {}).abertura) { const v = document.createElement('video'); v.src = 'assets/cenas/abertura.mp4?v=1'; v.muted = true; v.playsInline = true; v.autoplay = true; v.className = 'n-video'; $('n-img').append(v); $('n-img').className = 'vai video'; const p = v.play(); if (p && p.catch) p.catch(() => {}); if (window.Som && Som.MUS.primeiro) Som.musica('primeiro'); }
-    if (semIntro === true) { nas.fim = true; pedeNome(); } else proximaLinha();
+    // a abertura em vídeo, quando existe: sete cenas narradas, com a fala escrita no tempo da voz
+    $('n-img').innerHTML = ''; if (!semIntro && (window.CENAS || {}).abertura) {
+      const v = document.createElement('video'); v.src = 'assets/cenas/abertura.mp4?v=2'; v.playsInline = true; v.autoplay = true; v.className = 'n-video';
+      v.volume = window.Som ? Math.max(0, Math.min(1, Som.vol.efeitos)) : 1; $('n-img').append(v); $('n-img').className = 'vai video'; nas.v = v;
+      v.onended = fimDoVideo; nas.iv = setInterval(legenda, 150);
+      // sem permissão de tocar com som, toca mudo (a fala continua escrita)
+      const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
+      if (window.Som && Som.MUS.primeiro) Som.musica('primeiro');
+    }
+    if (semIntro === true) { nas.fim = true; pedeNome(); } else if (!nas.v) proximaLinha();
+  }
+  function legenda() {
+    if (!nas || nas.fim || !nas.v) return;
+    const t = nas.v.currentTime, i = C.NASCE_V.findIndex((l) => t >= l[0] && t < l[1]), tx = $('n-texto');
+    if (i === nas.i) return; nas.i = i;
+    if (i < 0) tx.classList.remove('ver'); else { tx.textContent = C.NASCE_V[i][2]; tx.classList.add('ver'); }
+  }
+  function fimDoVideo() {
+    if (!nas || nas.fim) return; nas.fim = true; clearInterval(nas.iv);
+    $('n-texto').classList.remove('ver'); if (nas.v && !nas.v.ended) nas.v.pause(); nas.tm = setTimeout(pedeNome, 600);
   }
   function proximaLinha() {
     if (!nas || nas.fim) return;
+    // no vídeo, tocar adianta até a próxima fala; depois da última, vai para o nome
+    if (nas.v) { const t = nas.v.currentTime + 0.2, l = C.NASCE_V.find((x) => x[0] > t); if (l) nas.v.currentTime = Math.max(0, l[0] - 0.4); else fimDoVideo(); return; }
     nas.i++;
     const tx = $('n-texto'); tx.classList.remove('ver');
     clearTimeout(nas.tm);
