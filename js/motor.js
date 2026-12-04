@@ -450,6 +450,7 @@
     } else if (h.estado === 'golpe' || h.estado === 'magia') {
       if (h.noChao) h.vx *= Math.pow(h.investida ? 0.02 : 0.0008, dt); else h.vx += (eixo * vel * 0.8 - h.vx) * Math.min(1, dt * 8);
     } else if (h.estado === 'forte') h.vx *= Math.pow(0.002, dt);
+    else if (h.estado === 'arremate') h.vx *= Math.pow(0.004, dt);
     else if (['carga', 'mira', 'soltou', 'colhe', 'pesca'].includes(h.estado) && !(h.estado === 'colhe' && h.rapido)) { if (h.noChao) h.vx *= Math.pow(0.0001, dt); }
     else if (h.estado === 'dor') h.vx *= Math.pow(0.05, dt);
 
@@ -501,6 +502,16 @@
     h.desde = h.estado === 'golpe' ? 0 : (h.desde || 0) + dt;
     if (h.estado === 'mira') { if (eixo) h.dir = eixo; if (h.t > 0.8 && !h.cheia) { h.cheia = true; J.anel(h.x + h.dir * 22, h.y - 41, 14, '#fff1c8', 0.25, 2); som('magia', 0.3, 1.7); } if (!e.golpe && h.t > 0.22) { h.cheia = false; soltaFlecha(h); } }
     if (h.estado === 'soltou' && h.t > 0.25) { h.estado = 'livre'; h.t = 0; }
+    // golpes de assinatura: final de combo, mergulho e o Punho do Barro (Forte apertado agora)
+    const forteNovo = e.forte && !h.forteAnt; h.forteAnt = e.forte;
+    if ((J.combo || 0) >= 12 && !h.assinaPronta) { h.assinaPronta = 8; texto(h.x, h.y - 84, 'Punho do Barro pronto', '#ffb060', true); som('magia', 0.5, 0.7); }
+    if (h.assinaPronta) { h.assinaPronta = Math.max(0, h.assinaPronta - dt); if (Math.random() < 0.3) fx({ tipo: 'brasa', x: h.x + rnd(-10, 10), y: h.y - rnd(10, 50), vy: -40, vida: 0.6, max: 0.6, cor: '#ff9a40', tam: 1.6 }); }
+    if (forteNovo && h.assinaPronta && h.noChao && ['livre', 'golpe'].includes(h.estado) && !f.arma.tiro) { comecaAssina(h); }
+    else if (forteNovo && h.estado === 'golpe' && h.combo >= 2 && h.dirGolpe === 'frente' && h.t > h.dur * 0.25 && h.vigor > 0 && !f.arma.tiro && C.ARREMATES[f.arma.per]) { comecaArremate(h); }
+    else if (forteNovo && !h.noChao && h.estado === 'livre' && h.vigor > 0 && !f.arma.tiro) { J.golpeId++; h.estado = 'mergulho'; h.t = 0; h.acertou = new Set(); h.vx = h.dir * 60; h.vy = 980; gasta(h, 14); som('forte', 0.6, 1.3); }
+    if (h.estado === 'arremate') passoArremate(h, dt);
+    if (h.estado === 'assina') passoAssina(h, dt);
+    if (h.estado === 'mergulho') { h.vy = Math.max(h.vy, 900); if ((h.t * 60 | 0) % 2 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'golpe3', q: 1, vida: 0.18, max: 0.18, cor: '#ffe2a0' }); if (h.t > 1.6) { h.estado = 'livre'; h.t = 0; } }
     if (h.estado === 'livre' && e.forte && h.vigor > 0 && h.noChao && !(J.ja.golpe > 0) && (!f.arma.tiro || (s.inv.flecha || 0) >= 3)) { h.estado = 'carga'; h.t = 0; h.carga = 0; sopro('carga'); }
     if (h.estado === 'carga') {
       h.carga += dt;
@@ -542,6 +553,11 @@
       if (h.racha) { h.racha = false; h.estado = 'forte'; h.t = h.dur * 0.75; rachaChao(h); }
       if (h.tremorNoAr) { h.tremorNoAr = false; ondas(h); }
       if (h.estado === 'golpe' && h.dirGolpe === 'baixo') { h.estado = 'livre'; h.t = 0; }
+      if (h.estado === 'mergulho') { // o mergulho racha o chão dos dois lados
+        h.estado = 'livre'; h.t = 0; h.amassa = 1; treme(7); som('quebra', 0.9, 0.7); poeira(h.x, h.y, 16, 0); J.anel(h.x, h.y - 6, 60, '#ffe2a0', 0.35, 3);
+        if (window.PFX) window.PFX.toca('quake', h.x, h.y, { esc: 0.6, vel: 1.6 });
+        for (const q of J.inimigos) if (q.vivo && Math.abs(q.x - h.x) < 78 && Math.abs(q.y - h.y) < 50) feriInimigo(q, f.dano * 1.5, Math.sign(q.x - h.x) || h.dir, { forte: true, quebra: f.arma.quebra * 2.5, empurra: 2 });
+      }
     }
     if (h.naParede && h.estado === 'rola') { h.estado = 'livre'; h.t = 0; }
     h.passoT = (h.passoT || 0) - dt;
@@ -559,6 +575,47 @@
     if (['osso', 'prata', 'ferro', 'placas', 'caco'].includes(J.save.roupa) && Math.random() < 0.5) som('malha', 0.09, J.save.roupa === 'osso' ? 1.6 : 1.1);
   }
   function beiraEspinho(h) { for (const dx of [-26, 26]) if (tipoEm(h.x + dx, h.y + 70) === 3 || tipoEm(h.x + dx, h.y + 2) === 3 || tipoEm(h.x + dx, h.y + 2) === 0) return true; return false; }
+  // ---------- final de combo ----------
+  function comecaArremate(h) {
+    const f = h.ficha, A = C.ARREMATES[f.arma.per]; J.golpeId++;
+    h.estado = 'arremate'; h.t = 0; h.arr = { A, i: -1 }; h.acertou = new Set(); h.final = true; h.combo = 99; h.dur = A.n * A.int + 0.28;
+    gasta(h, f.arma.custo * 1.8); h.vx = h.dir * A.avanco * 0.6; h.inv = Math.max(h.inv, 0.12);
+    texto(h.x, h.y - 80, A.nome, '#ffe2a0', true); som('forte', 0.7, 0.9);
+  }
+  function caixaArremate(h, A) {
+    const a = h.ficha.arma, alc = a.alcance + 10;
+    if (A.caixa === 'volta') return { x0: h.x - alc, x1: h.x + alc, y0: h.y - 58, y1: h.y };
+    if (A.caixa === 'longe') return h.dir > 0 ? { x0: h.x, x1: h.x + alc + 30, y0: h.y - 46, y1: h.y - 8 } : { x0: h.x - alc - 30, x1: h.x, y0: h.y - 46, y1: h.y - 8 };
+    if (A.caixa === 'alto') return h.dir > 0 ? { x0: h.x - 4, x1: h.x + alc, y0: h.y - 90, y1: h.y } : { x0: h.x - alc, x1: h.x + 4, y0: h.y - 90, y1: h.y };
+    return h.dir > 0 ? { x0: h.x - 4, x1: h.x + alc + 4, y0: h.y - 60, y1: h.y } : { x0: h.x - alc - 4, x1: h.x + 4, y0: h.y - 60, y1: h.y };
+  }
+  function passoArremate(h, dt) {
+    const f = h.ficha, R = h.arr, A = R.A, i = Math.floor(h.t / A.int);
+    if (i !== R.i && i < A.n) {
+      R.i = i; const ult = i === A.n - 1, box = caixaArremate(h, A); h.acertou = new Set();
+      h.vx = h.dir * A.avanco * (A.caixa === 'volta' ? 0.3 : 1); if (A.caixa === 'volta') h.dir = -h.dir;
+      som(f.arma.per === 'lamina' || f.arma.per === 'espada' ? 'corte' : 'golpe', 0.4, 1 + i * 0.08);
+      for (const q of J.inimigos) if (q.vivo && cruza(box, caixa(q))) { h.acertou.add(q); feriInimigo(q, f.dano * A.d * (ult ? A.fim : 1), Math.sign(q.x - h.x) || h.dir, { forte: ult, quebra: f.arma.quebra * (ult ? 2.2 : 0.8), empurra: ult ? 2 : 0.6, y: h.y - 34 }); if (A.joga && ult && q.vivo && !q.T.chefe) { q.vy = -380; q.noChao = false; } }
+      if (A.onda && ult) { for (const d of [-1, 1]) J.magias.push({ tipo: 'onda', x: h.x + d * 22, y: h.y, d, t: 0, dur: 0.45, alc: 150, dano: f.dano * 0.9, ja: new Set() }); treme(6); }
+      J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: ['golpe1', 'golpe2', 'golpe3'][i % 3], q: 2, vida: 0.2, max: 0.2, cor: '#ffe2a0' });
+    }
+    if (h.t > h.dur) { h.estado = 'livre'; h.t = 0; h.combo = 0; }
+  }
+  // ---------- o Punho do Barro: a mão de quem moldou você desce ----------
+  function comecaAssina(h) {
+    J.golpeId++; h.estado = 'assina'; h.t = 0; h.vx = 0; h.inv = Math.max(h.inv, 1); h.assinaPronta = 0; J.combo = 0; h.maoX = h.x + h.dir * 70; h.maoFeita = false;
+    texto(h.x, h.y - 86, 'PUNHO DO BARRO', '#ffb060', true); som('magia', 0.9, 0.6); J.lento = 0.4;
+  }
+  function passoAssina(h, dt) {
+    h.vx = 0; const f = h.ficha;
+    if (!h.maoFeita && h.t > 0.45) {
+      h.maoFeita = true; treme(14); J.pausa = 0.12; som('quebra', 1, 0.5); som('rocha', 0.9, 0.7);
+      if (window.PFX) { window.PFX.toca('quake', h.maoX, F.chao(h.maoX), { esc: 1.3, vel: 1.3 }); window.PFX.toca('terra', h.maoX, F.chao(h.maoX), { palette: 'BARRO', esc: 0.7, vel: 1.6 }); }
+      for (const q of J.inimigos) if (q.vivo && Math.abs(q.x - h.maoX) < 120 && Math.abs(q.y - h.y) < 120) feriInimigo(q, f.dano * 4.2, Math.sign(q.x - h.maoX) || h.dir, { forte: true, carregado: true, quebra: 9, empurra: 3, magia: true });
+    }
+    if (h.t > 1.05) { h.estado = 'livre'; h.t = 0; }
+  }
+  J.maoBarro = (h) => (h.estado === 'assina' ? { x: h.maoX, k: Math.min(1, h.t / 0.45), y: F.chao(h.maoX) } : null);
   function acertaComGolpe(h) {
     const cx = golpeCaixa(h), f = h.ficha, forte = h.estado === 'forte';
     const mult = forte ? 1.6 + (h.forcaCarga || 0) * 1.3 : h.investida ? 1.4 : h.dirGolpe === 'frente' && h.pg ? h.pg.d : 1;

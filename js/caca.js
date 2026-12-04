@@ -182,3 +182,37 @@
   };
   const passo0 = J.passoCaca; J.passoCaca = function (dt) { if (passo0) passo0(dt); J.passoTumulo(); };
 })();
+
+/* ---------- desafio do dia (contra a repetição do fim de jogo, como as corridas diárias dos roguelites) ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k;
+  const { som, texto, avisa } = K;
+  C.REGRAS_DESAFIO = [['Veteranos', 'todo inimigo é veterano'], ['Escuridão', 'é sempre noite lá dentro'], ['Frágil', 'você leva 30% a mais'], ['Faminto', 'a fome cai três vezes mais rápido'], ['Sangue quente', 'cada golpe seu enche a Sina em dobro']];
+  J.desafioHoje = () => { const n = F.diaDesafio(); return { n, reg: F.regiaoDesafio(n), regra: C.REGRAS_DESAFIO[(n * 7) % C.REGRAS_DESAFIO.length] }; };
+  J.desafioFeito = () => J.save && J.save.desafio === F.diaDesafio();
+  J.entraDesafio = function () {
+    const s = J.save, h = J.heroi; if (J.desafioFeito()) return false;
+    s.desafioVolta = { area: s.area, x: h.x, y: h.y }; s.desafioRegra = J.desafioHoje().regra[0];
+    J.entrarArea('desafio', 'volta'); if (s.desafioRegra === 'Veteranos') for (const e of J.inimigos) if (!e.T.chefe && !e.veterano) { e.veterano = true; e.hp = e.hpMax = Math.round(e.hpMax * 1.45); e.forca = (e.forca || 1) * 1.2; }
+    return true;
+  };
+  const entrar0 = J.entrarArea;
+  J.entrarArea = function (id, porta) {
+    const s = J.save;
+    if (id === 'desafio_volta') { const v = s.desafioVolta || { area: 'floresta' }; s.desafioRegra = null; s.area = v.area; s.x = v.x; s.y = v.y; return entrar0(v.area); }
+    return entrar0(id, porta);
+  };
+  // regras durante o desafio
+  const fere0 = J.feriHeroi; if (fere0) J.feriHeroi = function (d, ...r) { if (J.save && J.save.desafioRegra === 'Frágil' && F.atual.id === 'desafio') d *= 1.3; return fere0(d, ...r); };
+  const passo0 = J.passoCaca; J.passoCaca = function (dt) {
+    if (passo0) passo0(dt); const s = J.save; if (!s || F.atual.id !== 'desafio') return;
+    if (s.desafioRegra === 'Escuridão') s.hora = 23; if (s.desafioRegra === 'Faminto') s.fome = Math.max(0, s.fome - dt / 4.5);
+    if (s.desafioRegra === 'Sangue quente' && J.heroi && J.combo > (J.heroi.ultCombo || 0)) { J.heroi.sina = Math.min(J.heroi.ficha.sina, J.heroi.sina + 2); } if (J.heroi) J.heroi.ultCombo = J.combo || 0;
+  };
+  // o baú do desafio fecha o dia
+  const bau0 = J.abreBau; J.abreBau = function (b) {
+    const s = J.save, era = F.atual.id === 'desafio' && !s.baus[b.id]; bau0(b);
+    if (era) { s.desafio = F.diaDesafio(); s.desafios = (s.desafios || 0) + 1; s.serie = s.ultDesafio === F.diaDesafio() - 1 ? (s.serie || 0) + 1 : 1; s.ultDesafio = F.diaDesafio(); for (const m of ['prata', 'prata', 'prata', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: (Math.random() - 0.5) * 160, vy: -220, w: 6, h: 8, t: 0 }); for (const k in s.per) J.treina(k, 6); avisa('desafio', s); J.salvar(); }
+  };
+})();

@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=37' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=38' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -377,6 +377,9 @@
       case 'dor': return ['dor', Math.min(2, Math.floor(h.t * 10))];
       case 'colhe': return ['colher', Math.min(3, Math.floor(h.t * (h.rapido ? 18 : 10)))];
       case 'escala': { if (h.andou < 1) return ['cima', 0]; const f = Math.floor(h.andou / 11) % 4; return f === 0 ? ['pulo', 1] : f === 1 ? ['cima', 0] : f === 2 ? ['pulo', 1] : ['cima', 1]; }
+      case 'arremate': { const i = h.arr ? Math.max(0, h.arr.i) : 0, A = h.arr && h.arr.A, k = A ? (h.t - i * A.int) / A.int : 0; return [['golpe1', 'golpe2', 'golpe3'][i % 3], k < 0.4 ? 1 : 2]; }
+      case 'mergulho': return ['golpe3', 1];
+      case 'assina': return h.t < 0.45 ? ['magia', Math.min(3, Math.floor(h.t / 0.12))] : ['golpe3', 3];
       case 'esfola': return ['colher', Math.min(3, Math.floor((h.t % 0.64) / 0.16))];
       case 'cava': { const f = (h.t % 0.42) / 0.42; return ['golpe3', f < 0.35 ? 1 : f < 0.6 ? 2 : 3]; }
       case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe1', f < 0.3 ? 1 : 2]; }
@@ -451,13 +454,14 @@
     const kc = J.crianca ? J.crianca() : 1; if (kc < 1) { const e = 0.7 + 0.3 * (kc - 0.55) / 0.45; sx *= e; sy *= e; }
     const treme = h.estado === 'carga' ? (Math.random() - 0.5) * (h.cheia ? 2 : 1) : 0;
     if (h.estado !== 'morto') sombra(h.x, h.y, 14);
-    const inv = J.save.inv, arma = h.estado === 'cava' ? (inv.pa_ferro > 0 ? 'pa_ferro' : 'pa') : h.estado === 'minera' ? (inv.picareta_ferro > 0 ? 'picareta_ferro' : 'picareta') : ['golpe', 'forte', 'carga', 'livre', 'dor'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
+    const inv = J.save.inv, arma = h.estado === 'cava' ? (inv.pa_ferro > 0 ? 'pa_ferro' : 'pa') : h.estado === 'minera' ? (inv.picareta_ferro > 0 ? 'picareta_ferro' : 'picareta') : ['golpe', 'forte', 'carga', 'livre', 'dor', 'arremate', 'mergulho'].includes(h.estado) && !h.ficha.arma.tiro && J.save.arma !== 'punho' ? J.save.arma : null;
     const k = h.dur ? h.t / h.dur : 0;
     let giro = 0; // a arma acompanha o arco do golpe
     if (h.estado === 'golpe' && h.dirGolpe === 'frente' && !h.ficha.arma.estoca) { const an = h.pg ? h.pg.a : 'golpe1'; if (an === 'golpe1' && k > 0.24 && !(h.final && h.ficha.arma.per === 'lamina')) giro = -70 + Math.min(1, (k - 0.24) / 0.25) * 90; if (an === 'golpe2' && k > 0.24) giro = 70 - Math.min(1, (k - 0.24) / 0.25) * 90; }
     const pisca = h.inv > 0 && h.estado !== 'dor' && h.estado !== 'rola' && Math.floor(h.inv * 18) % 2 === 0;
     if (J.save.tochaAcesa && !['rola', 'dorme', 'morto', 'nasce'].includes(h.estado)) tochaNaMao(h, anim);
     if (h.estado === 'pesca') linhaPesca(h);
+    const mao = J.maoBarro && J.maoBarro(h); if (mao) maoBarro(mao);
     if (pisca) g.globalAlpha = 0.45;
     if (h.vento > 0) { g.globalAlpha *= 0.9; }
     quadroHeroi(g, J.save.roupa, anim, n, h.x + treme, h.y + 1 + (h.degrau > 0 ? h.degrau * 60 : 0), { dir: h.dir, sx, sy, arma, giro, branco: h.estado === 'dor' && h.t < 0.1 ? 0.8 : h.cheia ? 0.15 + 0.15 * Math.sin(tempo * 30) : 0 });
@@ -466,6 +470,21 @@
     if (h.estado === 'golpe' || h.estado === 'forte') { arco(h); if (D.vivo && k > 0.25 && k < 0.7) D.vivo.corta(h); }
     if (h.estado === 'mira') { const k2 = Math.min(1, h.t / 0.8); g.fillStyle = h.cheia ? '#ffe2a0' : '#c9bfa2'; g.fillRect(h.x - 12, h.y - 74, 24 * k2, 2); const am = J.anguloMira(h, k2); flecha(h.x + h.dir * 14, h.y - 41, h.dir > 0 ? am : Math.PI - am); const v = 300 + 260 * k2, gv = 260 * (1.3 - k2); g.fillStyle = h.cheia ? '#ffe2a0' : '#e8e0c8'; for (let i = 2; i < 16; i++) { const tt = i * 0.035, px = h.x + h.dir * 20 + h.dir * Math.cos(am) * v * tt, py = h.y - 41 + Math.sin(am) * v * tt + gv * tt * tt / 2; g.globalAlpha = 0.6 * (1 - i / 16); g.fillRect(Math.round(px), Math.round(py), 2, 2); } g.globalAlpha = 1; }
     if (J.save.magias.length && h.estado === 'magia') brilhos.push([h.x + h.dir * 14, h.y - 40, 60, '255,170,80', 0.7]);
+  }
+  // a mão de barro do criador desce do alto e bate no chão
+  function maoBarro(m) {
+    // mão aberta, palma para baixo, dedos apontando para o chão; barro com rachaduras de brasa
+    const y = m.y - 150 * (1 - m.k * m.k) - 4, x = Math.round(m.x);
+    g.save(); g.translate(x, Math.round(y)); g.globalAlpha = 0.3 + 0.7 * m.k; g.lineJoin = 'round';
+    const dedos = [[-21, -4, 6.5, 30, 0.12], [-8, 0, 7, 36, 0.04], [6, 0, 7, 35, -0.03], [19, -4, 6.5, 29, -0.12]];
+    const forma = () => { g.beginPath(); g.ellipse(0, -30, 28, 24, 0, 0, Math.PI * 2); for (const [dx, dy, w, l, a] of dedos) { g.save(); g.translate(dx, dy - 14); g.rotate(a); g.roundRect ? g.roundRect(-w, 0, w * 2, l, w) : g.rect(-w, 0, w * 2, l); g.restore(); } g.save(); g.translate(-27, -30); g.rotate(0.9); g.roundRect ? g.roundRect(-6, 0, 12, 26, 6) : g.rect(-6, 0, 12, 26); g.restore(); };
+    g.save(); forma(); g.fillStyle = '#1a0c06'; g.translate(0, 0); g.lineWidth = 6; g.strokeStyle = '#1a0c06'; g.stroke(); g.restore();
+    forma(); const gr = g.createLinearGradient(-28, -55, 28, 30); gr.addColorStop(0, '#d08850'); gr.addColorStop(0.5, '#9a5228'); gr.addColorStop(1, '#5a2c14'); g.fillStyle = gr; g.fill();
+    // nós dos dedos e rachaduras acesas
+    g.strokeStyle = 'rgba(40,16,6,0.7)'; g.lineWidth = 1.5; for (const [dx, dy, , l, a] of dedos) { g.save(); g.translate(dx, dy - 14); g.rotate(a); g.beginPath(); g.moveTo(-4, l * 0.45); g.lineTo(4, l * 0.45); g.stroke(); g.restore(); }
+    g.strokeStyle = 'rgba(255,150,60,' + (0.6 + 0.4 * m.k) + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -44); g.lineTo(-5, -32); g.lineTo(-9, -20); g.moveTo(8, -46); g.lineTo(12, -34); g.lineTo(6, -24); g.lineTo(9, -12); g.stroke();
+    g.restore(); brilhos.push([x, y - 26, 100 * m.k + 30, '255,150,70', 0.65 * m.k]);
+    if (m.k < 1 && Math.random() < 0.6) J.poe({ tipo: 'brasa', x: x + (Math.random() - 0.5) * 60, y: y - 40, vx: 0, vy: -24, vida: 0.6, max: 0.6, cor: '#ff9a40', tam: 1.6 });
   }
   function linhaPesca(h) {
     const lx = F.atual.lugar.lago, mx = h.x + h.dir * 14, my = h.y - 30, px = mx + h.dir * 30, py = my - 26, afunda = h.t > h.morde && h.t < h.morde + 0.75, by = h.y - 1 + (afunda ? 5 + Math.sin(tempo * 40) * 2 : Math.sin(tempo * 2.4) * 1.2);

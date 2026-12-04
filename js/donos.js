@@ -226,6 +226,16 @@
     },
     contra: ['chute', 'salto'], castigo: 'barril', virada: ['goblin', 'goblin'], cor: '#ffb070',
   };
+  // ---------- o que torna cada dono marcante: um nome, uma fúria e um golpe de desespero só dele ----------
+  C.EPITETOS = { alfa: 'Lobo Branco da Serra', rainha: 'Mãe de Todas as Presas', carcereiro: 'Guarda dos Que Não Dormem', chefe: 'Rei do Fortim', capataz: 'Último Dono da Mina', caboclo: 'Senhor das Marés', molde: 'A Primeira Tentativa', mutacao: 'O Que a Máquina Fez' };
+  C.FURIAS = { alfa: ['Uivo da Matilha', '#c8d4ff', 'puf'], rainha: ['Chuva de Veneno', '#b8e060', 'terra'], carcereiro: ['Correntes dos Mortos', '#c8b0e0', 'puf'], chefe: ['Barris em Chamas', '#ffb070', 'plasma'], capataz: ['Desabamento', '#e0a060', 'terra'], caboclo: ['Maré Brava', '#7fd0c0', 'onda'], molde: ['Forno Aberto', '#ff9a40', 'plasma'], mutacao: ['Coração em Pane', '#70e0d0', 'emp'] };
+  function furia(e) {
+    const F0 = C.FURIAS[e.tipo] || ['Fúria', '#ff6040', 'terra'], h = J.heroi;
+    e.furioso = true; J.mostraArea && J.mostraArea(e.T.nome + ': ' + F0[0], 'Fúria. Ele não vai mais segurar nada.'); treme(14); som('magia', 1, 0.5);
+    // sete pontos de impacto avisados no chão, em volta de você, em ondas
+    for (let i = 0; i < 7; i++) { const x = noArena(h.x + (i - 3) * 70 + rnd(-14, 14), 30); J.magias.push({ tipo: 'queda', x, y: piso(x), t: -0.5 - (i % 2) * 0.35 - Math.abs(i - 3) * 0.12, dur: 1.15, dano: e.T.dano * 0.9, ja: new Set(), quem: e.tipo, fx: F0[2], cor: F0[1] }); }
+  }
+  J.furiaDono = furia;
   function pedras(e, n) { const h = J.heroi; for (let i = 0; i < n + 1; i++) { const x = noArena(i === 0 ? h.x : h.x + rnd(-190, 190), 30); J.magias.push({ tipo: 'queda', x, y: piso(x), t: -0.15 * i, dur: 1.15, dano: e.T.dano * 0.7, ja: new Set(), quem: e.tipo }); } }
 
   const CAPATAZ = Object.assign({}, GURGO, { ritmo: [0.6, 0.46, 0.3], cor: '#e0a060', virada: ['rastejante', 'rastejante'], golpes: Object.assign({}, GURGO.golpes, {
@@ -284,12 +294,14 @@
     if (h.estado === 'rola' && h.t < 0.03 + dt && e.estado === 'acao') { if (e.aviso > 0 && e.aviso < 0.62) e.cedo = Math.min(4, e.cedo + 1); else e.cedo = Math.max(0, e.cedo - 0.25); }
     // virada de fase
     const querFase = e.hp < e.hpMax * 0.34 ? 3 : e.hp < e.hpMax * 0.68 ? 2 : 1;
+    if (e.furioso) { e.atraso = Math.min(e.atraso || 1, 0.85); if (Math.random() < dt * 14) J.poe({ tipo: 'brasa', x: e.x + rnd(-e.w / 2, e.w / 2), y: e.y - rnd(0, e.h), vx: 0, vy: -50, vida: 0.7, max: 0.7, cor: (C.FURIAS[e.tipo] || [0, '#ff6040'])[1], tam: 2 }); }
     if (querFase > e.fase && e.estado !== 'vaga' && e.estado !== 'virada') { if (e.golpe) limpa(e); e.fase = querFase; e.estado = 'virada'; e.t = 0; e.firmeza = tp.firme; e.sob = false; e.some = null; if (Math.abs(e.vy) > 10) e.vy = 0; }
     const dx = h.x - e.x, dist = Math.abs(dx), l = Math.sign(dx) || 1;
     switch (e.estado) {
       case 'vaga': { e.vx = 0; if (h.estado !== 'morto' && dist < tp.visao && h.x > A.x0 + 60 && h.x < A.x1) { e.estado = 'virada'; e.t = 0.2; e.abre = true; J.acordaChefe(e); } break; }
       case 'virada': {
         e.vx = 0; e.dir = l; e.esq = 0.1; e.qf = e.t < 0.35 ? 4 : { alfa: 'p4', rainha: 'p2', carcereiro: 'p5', chefe: 'p7' }[e.tipo];
+        if (passou(e, dt, 0.5) && e.fase === 3 && !e.furioso) furia(e);
         if (passou(e, dt, 0.5)) { voz(e, 'alerta'); if (tp.esp === 'lobo') som('uivo', 0.8, 0.8); treme(9); for (const r of [70, 130, 190]) J.anel(e.x, e.y - e.h * 0.6, r, D.cor, 0.5 + r / 400, 3); J.faiscas(e.x, e.y - e.h * 0.5, 30, D.cor, 1.5, 'brasa'); if (dist < 120 && !e.abre) { h.vx = l * 330; h.vy = -150; } if (!e.abre && capangas() < 2) chama(e, e.fase === 3 ? D.virada.slice(0, 1) : D.virada); }
         if (e.t > 1.15) { e.abre = false; e.qf = null; acaba(e); e.espera = 0.3; }
         break;
@@ -324,7 +336,7 @@
     if (m.t < q) return;
     const k = (m.t - q) / 0.2; m.alt = Math.max(0, 300 * (1 - k));
     if (k > 0.7 && !m.ja.has('h') && cruza({ x0: m.x - 15, x1: m.x + 15, y0: m.y - m.alt - 34, y1: m.y - m.alt }, caixa(h))) { m.ja.add('h'); J.feriHeroi(m.dano, m.x, m.quem); }
-    if (k >= 1 && !m.caiu) { m.caiu = true; treme(5); som('quebra', 0.5, 0.8); J.faiscas(m.x, m.y - 4, 16, '#8a7c66', 1.2, 'pedra'); poeira(m.x, m.y, 8, 0); m.t = m.dur; }
+    if (k >= 1 && !m.caiu) { m.caiu = true; treme(5); som('quebra', 0.5, 0.8); J.faiscas(m.x, m.y - 4, 16, m.cor || '#8a7c66', 1.2, 'pedra'); poeira(m.x, m.y, 8, 0); m.t = m.dur; if (m.fx && window.PFX) window.PFX.toca(m.fx, m.x, m.y - (m.fx === 'plasma' || m.fx === 'emp' ? 14 : 0), { esc: 0.45, vel: 1.8 }); }
   };
   // bala que cai: barril estoura, veneno vira poça
   J.caiuBala = function (b) {

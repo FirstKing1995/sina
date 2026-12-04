@@ -191,6 +191,7 @@
     else if (tipo === 'gravida') conquista(s.hum.nome + ' espera um filho', 'Daqui a três noites. Até lá, ela precisa de você inteiro.', '#e8b0a0');
     else if (tipo === 'nasceu') batizar = true;
     else if (tipo === 'reino') conquista(x.grau === 0 ? 'Reino ' + x.R.nome : x.R.nome + ' ' + C.GRAUS[x.grau], x.grau === 0 ? x.R.desc + ' ' + x.R.corpo : 'Vida e dano sobem um pouco mais.', x.R.cor);
+    else if (tipo === 'desafio') conquista('Desafio do dia vencido', 'Prata, curativo e um pouco de tudo o que você sabe.' + (x.serie > 1 ? ' ' + x.serie + ' dias seguidos.' : ''), '#ffd890');
     else if (tipo === 'caderno' && x[1] >= 25) conquista(C.TIPOS[x[0]].nome + (x[1] >= 50 ? ': dominado' : ': estudado'), x[1] >= 50 ? '+8% de dano a mais nele.' : 'Você sabe a vida e o golpe dele, e tira 20% a mais do que ele derruba.', C.ESPECIES[C.TIPOS[x[0]].esp].cor);
     else if (tipo === 'caderno') { const B = C.BICHOS[x[0]]; if (B) conquista(x[1] === 1 ? 'Caderno: ' + C.TIPOS[x[0]].nome : x[1] === 4 ? C.TIPOS[x[0]].nome + ': hábitos' : C.TIPOS[x[0]].nome + ': fraqueza', x[1] === 1 ? B[0] : x[1] === 4 ? B[1] : B[2] + ' (+8% de dano)', C.ESPECIES[C.TIPOS[x[0]].esp].cor); }
     else if (tipo === 'morador') { const V = C.VILA[x], v = s.vila[x]; J.mostraArea(v.nome + ' está livre', V.oficio + ' · foi para ' + nomeArea('lar')); setTimeout(() => sussurra('“' + V.chega + '”', 6), 3200); const n = J.moradores().length; if (n === 2) setTimeout(() => conquista('Já dá para chamar de vila', 'Dê um nome a ela na aba Lar.', '#8fe0c8'), 7000); if (n === 4) setTimeout(() => conquista('Fundador', 'Quatro vidas devolvidas. A clareira nunca mais ficou em silêncio.', '#e9c47a'), 7000); }
@@ -304,6 +305,7 @@
     // já conhecidas: dá para voltar a qualquer fogueira acesa
     const lista = [];
     for (const id of F.IDS) if (s.visitas[id]) for (const o of F.area(id).fogos) if (s.fogos[o.id] && o.id !== f.id) lista.push([id, o]);
+    if (J.desafioHoje) { const D0 = J.desafioHoje(); c.append(el('h3', '', 'Desafio do dia')); if (J.desafioFeito()) c.append(el('p', 'nota', 'Feito hoje. Amanhã tem outro. Desafios vencidos: ' + (s.desafios || 0) + (s.serie > 1 ? ' · ' + s.serie + ' dias seguidos' : '') + '.')); else c.append(el('p', 'nota', 'Uma masmorra com bichos ' + ((C.REGIOES[D0.reg] || {}).nome || '') + '. Regra de hoje: ' + D0.regra[0] + ' (' + D0.regra[1] + '). No fundo, um baú com prata e experiência.'), botao('Entrar no desafio', () => { voltar(); J.entraDesafio(); D.centrar(); areaVista = null; })); }
     if (lista.length) { c.append(el('h3', '', 'Caminhar até outra fogueira')); for (const [id, o] of lista) c.append(botao(o.nome + ' · ' + nomeArea(id), () => { s.area = id; s.x = o.x; s.y = o.y; J.entrarArea(id); s.fogo = { area: id, id: o.id }; D.centrar(); areaVista = null; voltar(); })); }
   }
   function voltar() { modo = 'jogo'; mostra(null); }
@@ -419,7 +421,7 @@
     { const pt = s.pet, el = $('h-pet'); el.hidden = !(pt && J.pet); if (pt && J.pet) { const nv = J.nivelPet(), t = pt.nome + ' · ' + ['', 'filhote', 'jovem', 'adulto'][nv]; if (el.dataset.t !== t) { el.dataset.t = t; el.firstElementChild.textContent = t; } $('b-pet').children[0].style.width = nv >= 3 ? '100%' : pc((pt.xp || 0) % 60, 60); } }
     const H = s.hum, hv = H && J.hum && !J.hum.perdida; $('h-hum').hidden = !hv; if (hv) { $('h-hum').firstElementChild.textContent = H.nome + (J.hum.caida ? ' caiu!' : ''); $('b-hum').children[0].style.width = pc(J.hum.hp, J.hum.hpMax); $('b-hfome').children[0].style.width = pc(H.fome, 100); $('b-laco').children[0].style.width = pc(H.laco, 100); }
     for (const d of $('h-magias').children) { const M = C.MAGIAS[d.dataset.id]; d.classList.toggle('falta', h.sina < M.custo); d.lastChild.style.transform = 'scaleY(' + Math.min(1, (h.espera[d.dataset.id] || 0) / M.espera) + ')'; }
-    const c = J.chefeAtivo; $('chefe').hidden = !c; $('h-meta').classList.toggle('some', !!c); if (c) { $('chefe-nome').textContent = c.T.nome; const b = $('b-chefe'); b.children[0].style.width = b.children[1].style.width = pc(c.hp, c.hpMax); }
+    const c = J.chefeAtivo; $('chefe').hidden = !c; $('h-meta').classList.toggle('some', !!c); if (c) { $('chefe-nome').textContent = c.T.nome + (C.EPITETOS && C.EPITETOS[c.tipo] ? ', ' + C.EPITETOS[c.tipo] : '') + (c.furioso ? ' · FÚRIA' : ''); const b = $('b-chefe'); b.children[0].style.width = b.children[1].style.width = pc(c.hp, c.hpMax); const pp = $('b-postura'); if (pp) { const k = c.estado === 'cambaleia' ? 0 : Math.max(0, Math.min(1, (c.firmeza || 0) / Math.max(1, c.T.firme))); pp.children[0].style.width = (100 - k * 100) + '%'; pp.classList.toggle('quebrou', c.estado === 'cambaleia'); } $('chefe').classList.toggle('furia', !!c.furioso); }
     let p = modo === 'jogo' && h.estado === 'livre' && !acorda ? J.perto() : null; const u = $('usar');
     // colher ao passar: só o que é de mão, e só em paz
     if (p && p.tipo === 'coleta' && p.o.m !== 'madeira' && UI.pref.coleta && Math.abs(p.o.x - h.x) < 20 && h.noChao && !J.emb && !J.raid && !J.inimigos.some((e) => e.vivo && e.estado !== 'vaga' && Math.abs(e.x - h.x) < 260)) { J.colher(p.o, true); p = null; }
@@ -551,6 +553,8 @@
         if (areaVista !== A.id) { areaVista = A.id; const cn = 'area_' + A.regiao, s0 = J.save; s0.cenas = s0.cenas || {}; if (!A.id.startsWith('covil') && CENAS[cn] && !CENAS[cn].titulo && !s0.cenas[cn]) { s0.cenas[cn] = 1; J.salvar(); modo = 'cena'; mostra(null); cena(cn, nomeArea(A.id), C.REGIOES[A.regiao].frase || '', () => { modo = 'jogo'; mostra(null); }); } J.mostraArea(nomeArea(A.id)); if (window.Som) { Som.ambiente(C.REGIOES[A.regiao].amb); Som.prepara('batalha'); if (A.arena) Som.prepara('chefao'); } }
         for (const p of A.placas) if (Math.abs(p.x - h.x) < 46 && Math.abs(p.y - h.y) < 70) dica(p.dica);
         if (J.save.fome < 25) dica('comer');
+        if ((J.combo || 0) >= 4) dica('combo2', 7);
+        if (toque && J.save.tempo > 240) dica('botoes', 7);
         if (window.Som) { Som.chuva(J.cl('chuva', 'tempestade') * (J.abrigado() ? 0.18 : 0.55)); let k = 0; for (const f of A.fogos) if (J.save.fogos[f.id]) k = Math.max(k, 1 - Math.abs(f.x - h.x) / 240); Som.fogueira(Math.max(0, k) * 0.6); }
       }
     }

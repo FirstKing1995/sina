@@ -45,6 +45,16 @@
     arco: { seq: [{ a: 'golpe1', d: 1, t: 1, v: 0 }], pesado: 'leque', nota: 'Segure o golpe para puxar mais. Forte: três flechas em leque.' },
   };
   C.ORDEM_ARMAS = Object.keys(C.ARMAS);
+  // finais de combo: Golpe, Golpe e Forte. n golpes, intervalo, dano de cada, avanço, caixa ('frente', 'volta' em volta, 'longe', 'alto')
+  C.ARREMATES = {
+    punho: { nome: 'Rajada de socos', n: 5, int: 0.08, d: 0.55, avanco: 60, caixa: 'frente', fim: 1.2 },
+    lamina: { nome: 'Dança das lâminas', n: 3, int: 0.12, d: 0.8, avanco: 260, caixa: 'frente', fim: 1.4 },
+    espada: { nome: 'Corte ascendente', n: 2, int: 0.18, d: 1.0, avanco: 120, caixa: 'alto', fim: 1.6, joga: true },
+    porrete: { nome: 'Martelada', n: 1, int: 0.3, d: 2.3, avanco: 40, caixa: 'frente', fim: 1, onda: true },
+    machado: { nome: 'Redemoinho', n: 3, int: 0.14, d: 0.85, avanco: 90, caixa: 'volta', fim: 1.5 },
+    lanca: { nome: 'Estocada tripla', n: 3, int: 0.11, d: 0.8, avanco: 70, caixa: 'longe', fim: 1.5 },
+  };
+  for (const k in C.ARREMATES) if (C.ESTILOS[k]) C.ESTILOS[k].nota += ' Golpe, Golpe e Forte: ' + C.ARREMATES[k].nome + '. Forte no ar: mergulho. Doze acertos seguidos: o próximo Forte é o Punho do Barro.';
   C.ROUPAS = {
     barro: { nome: 'Nu, de barro', def: 0, desc: 'Nada entre você e o mundo.' },
     folhas: { nome: 'Roupa de folhas', def: 0.12, vigor: 10, desc: 'Esconde o cheiro: os bichos demoram mais a ver você.' },
@@ -276,6 +286,8 @@
     fome: 'O corpo de barro secou de fome.', espinhos: 'A floresta cravou você nela.', raio: 'O céu também caça.', queda: 'O barro quebrou na queda.',
   };
   C.DICAS = {
+    combo2: ['Golpe, Golpe e K: um final de combo diferente para cada arma. K no ar: mergulho.', 'Golpe, Golpe e Forte: um final de combo diferente para cada arma. Forte no ar: mergulho.'],
+    botoes: ['', 'Os botões não estão bons? Em Opções, Controles na tela, arraste cada um para onde o polegar quer.'],
     andar: ['A e D andam. Espaço pula: segure para ir mais alto.', 'Arraste o lado esquerdo da tela para andar. A bota pula.'],
     colher: ['E colhe o que brilha: galhos, pedras, folhas, fibras.', 'Passe por cima do que brilha para colher.'],
     criar: ['Já dá para fazer um porrete: abra a mochila com I.', 'Já dá para fazer um porrete: toque na mochila, no alto.'],

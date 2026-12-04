@@ -225,3 +225,8 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 .aviso-ios { position: fixed; right: calc(10px + var(--sai)); top: calc(10px + var(--sat)); z-index: 5; max-width: min(300px, 32vw); padding: 8px 12px; background: #0c0809d8; border: 1px solid #6a4a2a; border-radius: 6px; text-align: left; }
 .aviso-ios b { display: block; font: 700 14px Cinzel, serif; color: #ffd890; } .aviso-ios p { margin: 3px 0 6px; font-size: 12.5px; line-height: 1.3; color: #e8dcc0; }
 .aviso-ios .fecha-ios { min-height: 30px; padding: 2px 12px; font-size: 13px; } .aviso-ios.pequeno p { display: none; }
+
+/* chefes: barra de postura (encher quebra a guarda dele) e fúria */
+#b-postura { height: 5px; margin-top: 3px; background: #0008; } #b-postura i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #d8c070, #fff0b0); transition: width .15s; }
+#b-postura.quebrou i { width: 100% !important; background: #ffffff; animation: pisca .25s steps(2) infinite; } @keyframes pisca { 50% { opacity: .3; } }
+#chefe.furia #chefe-nome { color: #ff8a60; text-shadow: 0 0 10px #ff4020; } #chefe.furia #b-chefe { box-shadow: 0 0 12px #ff402088; }
