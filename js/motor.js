@@ -737,7 +737,8 @@
   };
   J.pode = (r) => { for (const m in r.custo) if ((J.save.inv[m] || 0) < r.custo[m]) return false; return nv('oficio') >= (r.oficio || 0); };
   // dois amuletos no pescoço; o terceiro toma o lugar do mais antigo
-  J.poeAmuleto = function (id) { const s = J.save; if (!s.amuletos.includes(id)) return; if (s.amu.includes(id)) s.amu = s.amu.filter((a) => a !== id); else { s.amu.push(id); if (s.amu.length > 2) s.amu.shift(); } J.recalcular(); som('pegar', 0.5, 1.2); J.salvar(); };
+  J.vagasAmu = () => 2 + (J.reino ? Math.min(2, Math.max(0, J.reino().i - 1)) : 0); // Ferro dá a terceira vaga, Ruína a quarta
+  J.poeAmuleto = function (id) { const s = J.save; if (!s.amuletos.includes(id)) return; if (s.amu.includes(id)) s.amu = s.amu.filter((a) => a !== id); else { s.amu.push(id); if (s.amu.length > J.vagasAmu()) s.amu.shift(); } J.recalcular(); som('pegar', 0.5, 1.2); J.salvar(); };
   J.tocha = function () { const s = J.save, h = J.heroi; if (s.tochaAcesa) { s.tochaAcesa = false; som('golpe', 0.2, 0.6); return; } if (!(s.tocha > 0)) { if (!(s.inv.tocha > 0)) { texto(h.x, h.y - 74, 'sem tocha', '#e0b070'); return; } s.inv.tocha--; s.tocha = 300; } s.tochaAcesa = true; som('fogo', 0.5); J.faiscas(h.x, h.y - 50, 10, '#ff9a40', 0.8, 'brasa'); };
   J.jaTem = (r) => (r.tipo === 'amuleto' && J.save.amuletos.includes(r.id)) || (r.tipo === 'arma' && J.save.armas.includes(r.id)) || (r.tipo === 'roupa' && J.save.roupas.includes(r.id)) || (r.vai === 'afiar' && ((J.save.afiado[J.save.arma] || 0) >= 5 || J.save.arma === 'punho'));
   J.criar = function (r) {
@@ -785,7 +786,7 @@
     const s = J.save; if (s.baus[b.id]) return; s.baus[b.id] = 1; som('tranca', 0.6, 1); som('abrir', 0.8, 0.9); som('raro', 0.5); J.faiscas(b.x, b.y - 20, 20, '#ffe2a0', 1, 'brasa'); J.anel(b.x, b.y - 16, 40, '#ffe2a0', 0.6, 2);
     const l = ESPOLIO[F.atual.regiao], n = 4 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) J.restos.push({ m: l[Math.floor(Math.random() * l.length)], x: b.x + rnd(-8, 8), y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 });
     if (b.loot && b.loot.tesouro) { PF('raio', b.x, b.y, { palette: 'OURO', vel: 0.8 }); const AC = Object.keys(C.AMULETOS).filter((a) => C.AMULETOS[a].achado && !s.amuletos.includes(a)); for (const m of ['prata', 'prata', 'ferro', 'curativo']) J.restos.push({ m, x: b.x, y: b.y - 24, vx: rnd(-90, 90), vy: rnd(-260, -150), w: 6, h: 8, t: 0 }); if (AC.length && Math.random() < 0.5) b.loot.amu = AC[Math.floor(Math.random() * AC.length)]; }
-    if (b.loot && b.loot.amu && !s.amuletos.includes(b.loot.amu)) { s.amuletos.push(b.loot.amu); if (s.amu.length < 2) J.poeAmuleto(b.loot.amu); avisa('amuleto', b.loot.amu); } else if (Math.random() < 0.35) { s.inv.curativo = (s.inv.curativo || 0) + 1; texto(b.x, b.y - 46, '+1 Curativo', '#d8e0b0'); }
+    if (b.loot && b.loot.amu && !s.amuletos.includes(b.loot.amu)) { s.amuletos.push(b.loot.amu); if (s.amu.length < J.vagasAmu()) J.poeAmuleto(b.loot.amu); avisa('amuleto', b.loot.amu); } else if (Math.random() < 0.35) { s.inv.curativo = (s.inv.curativo || 0) + 1; texto(b.x, b.y - 46, '+1 Curativo', '#d8e0b0'); }
     J.treina('coleta', 8); J.salvar();
   };
   // o que você já viu: o mapa guarda trechos de 20 blocos

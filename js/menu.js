@@ -85,7 +85,7 @@
       const cx = el('div', 'boneco'); boneco = el('canvas'); boneco.width = boneco.height = 100; cx.append(boneco); tira.append(cx);
       const vg = el('div', 'v-vagas'); const V = (rot, ico, t) => { const q = el('div', 'v-vaga'); q.append(ico || el('i', 'nada')); q.append(el('small', '', t || rot)); vg.append(q); };
       V('arma', UI.iconeArma(s.arma, 40), C.ARMAS[s.arma].nome); V('roupa', icRoupa(s.roupa, 40), C.ROUPAS[s.roupa].nome);
-      for (let i = 0; i < 2; i++) V('amuleto', s.amu[i] ? UI.item('a_' + s.amu[i], 40) : null, s.amu[i] ? C.AMULETOS[s.amu[i]].nome : 'Amuleto');
+      for (let i = 0; i < J.vagasAmu(); i++) V('amuleto', s.amu[i] ? UI.item('a_' + s.amu[i], 40) : null, s.amu[i] ? C.AMULETOS[s.amu[i]].nome : 'Amuleto');
       tira.append(vg);
       num(tira, [['Vida', Math.ceil(h.hp) + '/' + f.vida], ['Fôlego', Math.round(f.vigor)], ['Dano', Math.round(f.dano)], ['Defesa', Math.round(f.def * 100) + '%'], ['Crítico', Math.round(f.critico * 100) + '%'], ['Passo', Math.round(f.vel * 100) + '%']]);
       c.append(tira); pintaBoneco();
@@ -101,7 +101,7 @@
       duas(c, 'mochila', g, (d, it) => {
         if (it.t === 'arma') { const A = C.ARMAS[it.v]; topoD(d, UI.iconeArma(it.v, 64), it.nome, C.PERICIAS[A.per][0]); num(d, [['Dano', danoDe(it.v), s.arma !== it.v ? danoDe(it.v) - danoDe(s.arma) : 0], ['Rapidez', Math.round(60 / A.tempo / 2) + '/min'], ['Alcance', A.alcance], ['Abalo', A.quebra]]); d.append(el('p', '', A.desc), el('p', 'jeito', C.ESTILOS[A.per].nota)); if (s.arma !== it.v) d.append(bt('Empunhar', () => { J.empunhar(it.v); pinta(); }, 'ir', 'golpe')); else d.append(el('p', 'nota', 'Está na sua mão.')); }
         else if (it.t === 'roupa') { const R = C.ROUPAS[it.v]; topoD(d, icRoupa(it.v, 64), R.nome, 'Roupa'); num(d, [['Defesa', Math.round(R.def * 100) + '%', s.roupa !== it.v ? Math.round((R.def - C.ROUPAS[s.roupa].def) * 100) : 0], ['Vida', '+' + (R.vida || 0)], ['Fôlego', '+' + (R.vigor || 0)], ['Reforço', (s.reforco[it.v] || 0) + '/3']]); d.append(el('p', '', R.desc)); if (s.roupa !== it.v) d.append(bt('Vestir', () => { J.vestir(it.v); pinta(); }, 'ir', 'escudo')); else d.append(el('p', 'nota', 'Você está vestindo.')); }
-        else if (it.t === 'amu') { const A = C.AMULETOS[it.v], usa = s.amu.includes(it.v); topoD(d, UI.item('a_' + it.v, 64), A.nome, 'Amuleto · ' + s.amu.length + ' de 2 no pescoço'); d.append(el('p', '', A.desc), bt(usa ? 'Tirar' : 'Pendurar', () => { J.poeAmuleto(it.v); pinta(); }, usa ? '' : 'ir')); }
+        else if (it.t === 'amu') { const A = C.AMULETOS[it.v], usa = s.amu.includes(it.v); topoD(d, UI.item('a_' + it.v, 64), A.nome, 'Amuleto · ' + s.amu.length + ' de ' + J.vagasAmu() + ' no pescoço'); d.append(el('p', '', A.desc), bt(usa ? 'Tirar' : 'Pendurar', () => { J.poeAmuleto(it.v); pinta(); }, usa ? '' : 'ir')); }
         else if (it.t === 'mag') { const M = C.MAGIAS[it.v], i = s.magias.indexOf(it.v); topoD(d, UI.ico(it.v, 'grande'), M.nome, 'Magia'); num(d, [['Custo', M.custo + ' Sina'], ['Espera', M.espera + ' s']]); d.append(el('p', '', M.desc)); if (i === 0) d.append(el('p', 'nota', 'Sempre no primeiro botão.')); else if (s.magia2 !== it.v) d.append(bt('Pôr no segundo botão', () => { s.magia2 = it.v; J.salvar(); pinta(); montaMagias(); }, 'ir')); else d.append(el('p', 'nota', 'No segundo botão.')); }
         else {
           const m = it.v, K = C.COMER[m]; topoD(d, icMat(m, 64), C.MAT[m], s.inv[m] + ' na mochila');
@@ -203,6 +203,7 @@
       c.append(g);
     }
     function caderno(c) {
+      { const sv = J.save, n = Object.keys(sv.lascas || {}).length; if (n && C.LEMBRANCAS) { const b = el('div', 'cartao alto'); const t = el('div', 'c-cab'); t.append(UI.ico('livro'), el('b', '', 'Lembranças do barro'), el('em', '', n + '/27')); b.append(t); for (let i = 0; i < n && i < C.LEMBRANCAS.length; i++) b.append(el('p', 'nota', (i + 1) + '. ' + C.LEMBRANCAS[i])); c.append(b); } }
       const s = J.save, todos = Object.keys(C.BICHOS), vis = todos.filter((t) => s.abates[t] > 0); c.append(el('p', 'nota', vis.length + ' de ' + todos.length + ' anotados. Quanto mais você derruba de um bicho, mais sabe dele. E cada espécie também aprende com as mortes: a cada 40, fica mais dura e manda veteranos (brilho vermelho), que valem o dobro.'));
       const grupos = ['lobo', 'cobra', 'zumbi', 'goblin', 'pedra', 'mare', 'barro', 'mutante'].filter((e) => C.ESPECIES[e]).map((e) => { const ev = J.evoEspecie(e); return [C.ESPECIES[e].nome + ' · ' + C.EVO_NOMES[ev] + (ev < 5 ? ' (' + (s.mortes[e] || 0) + '/' + (ev + 1) * 40 + ')' : ''), todos.filter((t) => C.TIPOS[t].esp === e).map((t) => { const n = s.abates[t] || 0; return { id: t, n, ico: () => retratoBicho(t, n > 0), nome: n ? C.TIPOS[t].nome : '???', qtd: n || null, apagado: !n, marca: n >= 50 ? 'taca' : n >= 10 ? 'certo' : null }; })]; });
       duas(c, 'caderno', grupos, (d, it) => {

@@ -314,3 +314,31 @@
   };
   const ficha0 = J.aoFicha; J.aoFicha = function (f) { if (ficha0) ficha0(f); const q = C.QUALIDADE[J.qualidade(f.armaId)]; if (q) { f.dano *= 1 + q[1]; f.critico += q[2]; } };
 })();
+
+/* ---------- lembranças do barro: cada lasca achada conta um pedaço da memória de quem moldou (em ordem) ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, C = window.Dados, K = J.k;
+  C.LEMBRANCAS = [
+    'Antes do barro, havia uma voz. Ela não falava com ninguém.', 'A mão que moldou você tremia. Não de medo. De pressa.', 'Havia outros moldes, quebrados, enterrados no rio.',
+    'O fogo que coze o barro veio de longe, de uma estrela que já caiu.', 'Alguém, antes de você, também olhou para estas árvores pela primeira vez.', 'As mãos de pedra ajoelhadas esperavam alguém que não voltou.',
+    'O Oleiro não era o primeiro a moldar. Só o mais paciente.', 'Debaixo do barro, metal. Debaixo do metal, mais barro.', 'Uma cidade inteira cabia na palma de quem a fez.',
+    'Os antigos sabiam ler as luzes. As luzes ainda escrevem.', 'Houve uma fome tão grande que comeu mundos inteiros.', 'Muitos deuses. Uma guerra. Um só que queria ser tudo.',
+    'Quando ele caiu, o chão rachou até o céu.', 'O silêncio depois da guerra durou mais do que a guerra.', 'Então algo mais velho que os deuses abriu os olhos.',
+    'Não tinha nome. Os que vieram depois chamaram de Origem.', 'A Origem não criou para ser adorada. Criou para equilibrar.', 'Barro, porque o barro lembra. Fogo, porque o fogo esquece.',
+    'Você foi o primeiro deste tempo. Não o primeiro de todos.', 'Outros acordaram longe daqui, sozinhos, como você.', 'Cada um carrega uma lasca da mesma mão.',
+    'A mão não se foi. Ela espera para ver o que vocês fazem.', 'Os servos do que caiu ainda contam os dias para ele voltar.', 'Além do céu cinza, as estrelas também são ruínas.',
+    'Quem sobe de reino em reino ouve mais alto a voz do começo.', 'No fim, alguém será escolhido. Talvez não para ficar.', 'Até a Origem olha para cima, às vezes. Há algo maior.',
+  ];
+  const passo0 = J.passoLascas; J.passoLascas = function () {
+    const s = J.save, antes = s ? Object.keys(s.lascas || {}).length : 0; passo0();
+    const n = s ? Object.keys(s.lascas || {}).length : 0;
+    if (n > antes && C.LEMBRANCAS[n - 1]) K.avisa('lembranca', [n, C.LEMBRANCAS[n - 1]]);
+  };
+})();
+
+/* ---------- amuletos novos ---------- */
+(function () {
+  const J = window.Jogo;
+  const ficha0 = J.aoFicha; J.aoFicha = function (f) { if (ficha0) ficha0(f); const a = J.amu; if (!a) return; if (a('garra')) f.critico += 0.06; if (a('concha')) f.def = Math.min(0.7, f.def + 0.05); if (a('engrenagem')) f.magEspera = (f.magEspera || 1) * 0.8; if (a('lua')) f.vigor += 12; };
+})();

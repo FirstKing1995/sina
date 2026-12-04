@@ -192,6 +192,7 @@
     else if (tipo === 'nasceu') batizar = true;
     else if (tipo === 'reino') conquista(x.grau === 0 ? 'Reino ' + x.R.nome : x.R.nome + ' ' + C.GRAUS[x.grau], x.grau === 0 ? x.R.desc + ' ' + x.R.corpo : 'Vida e dano sobem um pouco mais.', x.R.cor);
     else if (tipo === 'luaSangue') { J.mostraArea('Lua de sangue', 'Esta noite eles batem mais forte e deixam o dobro.'); som('uivo', 0.9, 0.6); }
+    else if (tipo === 'lembranca') conquista('Lembrança ' + x[0] + ' de 27', x[1], '#ffd890');
     else if (tipo === 'lascas') conquista(x + ' Lascas do Criador', 'O barro lembra de quem o moldou: +6 de vida máxima.', '#ffd890');
     else if (tipo === 'revanche') conquista('Revanche vencida: ' + x.T.nome, 'Prata, ferro e experiência em tudo. Ele vai lembrar.', '#ffd890');
     else if (tipo === 'desafio') conquista('Desafio do dia vencido', 'Prata, curativo e um pouco de tudo o que você sabe.' + (x.serie > 1 ? ' ' + x.serie + ' dias seguidos.' : ''), '#ffd890');
