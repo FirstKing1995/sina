@@ -507,7 +507,7 @@
     if ((J.combo || 0) >= 12 && !h.assinaPronta) { h.assinaPronta = 8; texto(h.x, h.y - 84, 'Punho do Barro pronto', '#ffb060', true); som('magia', 0.5, 0.7); }
     if (h.assinaPronta) { h.assinaPronta = Math.max(0, h.assinaPronta - dt); if (Math.random() < 0.3) fx({ tipo: 'brasa', x: h.x + rnd(-10, 10), y: h.y - rnd(10, 50), vy: -40, vida: 0.6, max: 0.6, cor: '#ff9a40', tam: 1.6 }); }
     if (forteNovo && h.assinaPronta && h.noChao && ['livre', 'golpe'].includes(h.estado) && !f.arma.tiro) { comecaAssina(h); }
-    else if (forteNovo && h.estado === 'golpe' && h.combo >= 2 && h.dirGolpe === 'frente' && h.t > h.dur * 0.25 && h.vigor > 0 && !f.arma.tiro && C.ARREMATES[f.arma.per]) { comecaArremate(h); }
+    else if (forteNovo && h.combo >= 2 && h.combo < 99 && h.dirGolpe === 'frente' && ((h.estado === 'golpe' && h.t > h.dur * 0.25) || (h.estado === 'livre' && (h.desde || 0) < 0.3)) && h.vigor > 0 && !f.arma.tiro && C.ARREMATES[f.arma.per]) { comecaArremate(h); }
     else if (forteNovo && !h.noChao && h.estado === 'livre' && h.vigor > 0 && !f.arma.tiro) { J.golpeId++; h.estado = 'mergulho'; h.t = 0; h.acertou = new Set(); h.vx = h.dir * 60; h.vy = 980; gasta(h, 14); som('forte', 0.6, 1.3); }
     if (h.estado === 'arremate') passoArremate(h, dt);
     if (h.estado === 'assina') passoAssina(h, dt);
