@@ -208,7 +208,7 @@
     if (rv.volta && tp && dex != null) { const q = J.inimigos.find((e) => e.vivo && e.tipo === quem && Math.abs(e.x - dex) < 4 && Math.abs(e.x - h.x) < 110); if (q) { J.faiscas(q.x, q.y - q.h / 2, 8, '#dfe8f0', 1); feriInimigo(q, d * rv.volta + 2, Math.sign(q.x - h.x) || 1, { magia: true, deHum: true, quebra: 0.5 }); } }
     J.treina('corpo', 2 + d * 0.12);
     if (h.hp <= 0) { h.hp = 0; J.morrer(J.ultimoDano); return true; }
-    if ((rv.firme && ['carga', 'forte'].includes(h.estado) && !o.forte) || h.ferroT > 0) return true;
+    if (((rv.firme || (J.tem && J.tem('teimoso'))) && ['carga', 'forte'].includes(h.estado) && !o.forte) || h.ferroT > 0) return true;
     h.estado = 'dor'; h.t = rv.firme ? 0.12 : 0; h.carga = 0; h.cheia = false; h.vx = lado * (o.forte ? 260 : 170); h.vy = -190; h.dir = -lado;
     return true;
   };
@@ -428,7 +428,7 @@
     if (h.estado === 'livre' && e.cima && h.noChao && J.pertoMundo) { const p = J.pertoMundo(h); if (p && p.tipo === 'escalar') { J.usaMundo(p); return; } }
     if (h.estado === 'morto' || h.estado === 'nasce') { h.vy = Math.min(QUEDA, h.vy + G * dt); h.vx *= 0.9; mover(h, dt); return; }
     // fome e veneno
-    s.fome = Math.max(0, s.fome - (dt / 9) * (amu('raiz') ? 0.6 : 1)); s.tempo += dt;
+    s.fome = Math.max(0, s.fome - (dt / 9) * (amu('raiz') ? 0.6 : 1) * (J.tem && J.tem('faminto') ? 1.25 : 1)); s.tempo += dt;
     if (s.tocha > 0 && s.tochaAcesa) { s.tocha -= dt; if (s.tocha <= 0) { s.tocha = 0; s.tochaAcesa = false; texto(h.x, h.y - 74, 'a tocha apagou', '#c8a060'); } }
     if (J.passoEvolucao) J.passoEvolucao(h, dt);
     if (amu('brasa') && h.hp < f.vida) { h.brT = (h.brT || 0) + dt; if (h.brT > 2) { h.brT = 0; if (!J.inimigos.some((e) => e.vivo && e.estado !== 'vaga' && Math.abs(e.x - h.x) < 260)) h.hp = Math.min(f.vida, h.hp + 1); } }
@@ -763,7 +763,7 @@
     J.faiscas(h.x, h.y - 30, 40, '#ff9a50', 1.4, 'brasa');
     // 1) a última fogueira em que dormiu guarda você uma vez; 2) depois, o primeiro filho continua (mesmo criança); 3) sem ninguém, recomeça
     const fg = s.fogo, fo = fg && !fg.usado && F.area(fg.area).fogos.find((q) => q.id === fg.id);
-    if (fo) { fg.usado = 1; s.area = fg.area; s.x = fo.x; s.y = fo.y; s.hp = null; s.veneno = 0; s.fome = Math.max(s.fome, 45); J.salvar(true); avisa('morte', { fogo: true, quem, nomeFogo: fo.nome || 'fogueira' }); return; }
+    if (fo) { if (J.fazTumulo) { const p = {}; for (const m in s.inv) if (s.inv[m] > 0 && !['pa', 'picareta', 'pa_ferro', 'picareta_ferro', 'cantil', 'acampa', 'vara', 'tocha'].includes(m)) { p[m] = s.inv[m]; s.inv[m] = 0; } J.fazTumulo(p); } fg.usado = 1; s.area = fg.area; s.x = fo.x; s.y = fo.y; s.hp = null; s.veneno = 0; s.fome = Math.max(s.fome, 45); J.salvar(true); avisa('morte', { fogo: true, quem, nomeFogo: fo.nome || 'fogueira' }); return; }
     const her = J.herdeiro ? J.herdeiro() : null;
     if (her) { J.memoria(); const pai = s.nome; J.herda(her); J.salvar(true); avisa('morte', { herda: true, quem, pai }); }
     else { J.memoria(); J.apagar(); avisa('morte', { herda: false, quem, pequeno: s.prole && s.prole.length ? s.prole[0].nome : null }); }

@@ -130,6 +130,9 @@
     if (J.hum && J.hum.caida) return ['vida', 'Levante ' + (s.hum ? s.hum.nome : 'quem caiu')];
     if (s.hum && s.hum.onde === 'levada') return ['alvo', 'Resgate ' + s.hum.nome];
     if (s.fome < 15) return ['fome', 'Coma alguma coisa'];
+    if (s.tumulo) return ['caveira', 'Recupere o monte de barro: ' + (s.tumulo.area === s.area ? (s.tumulo.x > h.x ? 'à frente' : 'para trás') : 'em ' + ((C.REGIOES[F.area(s.tumulo.area).regiao] || {}).nome || 'outro lugar'))];
+    if (s.corpo && s.corpo.frio > 70) return ['fogueira', 'Está congelando: fogo, tocha ou roupa quente'];
+    if (s.corpo && s.corpo.sede < 25) return ['gota', 'Sede: coma fruta ou faça um cantil'];
     if (h.hp < h.ficha.vida * 0.3 && (n('erva') || n('curativo'))) return ['vida', 'Cure as feridas'];
     if (s.armas.length < 2) return n('galho') >= 3 ? ['bigorna', 'Faça um porrete em Criar'] : ['mao', 'Junte galhos: ' + n('galho') + ' de 3'];
     if (!Object.keys(s.fogos).length) return ['fogueira', 'Ache uma fogueira e acenda'];
@@ -143,6 +146,13 @@
     if (!s.hum && !s.mae) return ['vida', 'Alguém gritou no vale'];
     if (J.moradores().length < 4) return ['cadeado', 'Solte quem está preso nos caminhos: ' + J.moradores().length + ' de 4'];
     if (ch < 4) return ['caveira', 'Derrube os donos dos caminhos: ' + ch + ' de 4'];
+    // Ato 2: do fundo da mina até a porta antiga
+    if (!s.chefes.capataz) return [s.visitas.minas ? 'caveira' : 'mapa', s.visitas.minas ? 'Desça até o fundo da Mina e derrube o Capataz' : 'Na clareira, a passagem das Minas de Ferro abriu'];
+    if (!(s.inv.picareta > 0 || s.inv.picareta_ferro > 0)) return ['bigorna', 'Faça uma picareta: abre paredes de minério e passagens escondidas'];
+    if (!s.chefes.caboclo) return [s.visitas.mangue ? 'caveira' : 'mapa', s.visitas.mangue ? 'No Mangue, derrube o Caboclo d’Água (na maré baixa ele é lento)' : 'Siga para o Mangue das Marés'];
+    if (!s.chefes.molde) return [s.visitas.ruinas ? 'caveira' : 'mapa', s.visitas.ruinas ? 'Na Oficina do Oleiro, derrube o Molde' : 'Siga para as Ruínas do Oleiro'];
+    if (!s.chefes.mutacao) return [s.visitas.forno ? 'caveira' : 'mapa', s.visitas.forno ? 'No fundo do Forno, derrube o Coração Mutado' : 'Desça ao Forno pela Oficina do Oleiro'];
+    if (!s.verdade1) return ['olho', 'Toque a Porta Antiga, no fundo do Forno'];
     const f = J.faltaEstagio(); return f ? ['familia', f] : ['taca', 'A cidade é sua. Cuide dela.'];
   };
   let mtT = 0, mtV = '';

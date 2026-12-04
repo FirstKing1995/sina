@@ -214,7 +214,7 @@
       if (x.fogo) {
         $('morte-tit').textContent = s.nome + ' cai, mas a brasa guarda';
         $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
-        c.append(el('p', 'nota', 'A ' + x.nomeFogo + ' guardou você desta vez. Ela só guarda uma vez: durma numa fogueira de novo para ter onde voltar. Sem fogueira guardando, ' + ((s.prole || []).length ? s.prole[0].nome + ' continua no seu lugar.' : 'tudo recomeça do barro.')));
+        c.append(el('p', 'nota', 'A ' + x.nomeFogo + ' guardou você desta vez. Ela só guarda uma vez: durma numa fogueira de novo para ter onde voltar. O que estava na mochila ficou num monte de barro onde você caiu: volte lá para pegar. Se cair de novo antes, perde. Sem fogueira guardando, ' + ((s.prole || []).length ? s.prole[0].nome + ' continua no seu lugar.' : 'tudo recomeça do barro.')));
         c.append(botao('Acordar na fogueira', () => { J.heroi = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
         return;
       }
@@ -227,7 +227,7 @@
         c.append(g, el('p', 'nota', 'Nenhuma fogueira guardando e nenhum filho para continuar. Tudo começa do zero.'));
         c.append(botao('Acordar no começo', () => acordaComo(s.nome), 'ir'), botao('Acordar com outro nome', () => nascer(true)), botao('Título', titulo));
       } else {
-        c.append(el('p', 'nota', (J.crianca() < 1 ? s.nome + ' ainda é criança: começa pequeno e fraco, e cresce a cada dia. ' : s.nome + ' cresceu vendo você lutar. ') + 'Carrega parte do que você sabia' + (s.lar && s.lar.bau && s.lar.bau.n ? ' e tudo o que estava na mochila.' : ' e um pouco do que estava na mochila.')));
+        c.append(el('p', 'nota', (J.crianca() < 1 ? s.nome + ' ainda é criança: começa pequeno e fraco, e cresce a cada dia. ' : s.nome + ' cresceu vendo você lutar. ') + (s.tracos && s.tracos.length && C.TRACOS ? 'Traços: ' + s.tracos.map((t) => C.TRACOS[t][0]).join(' e ') + '. ' : '') + 'Carrega parte do que você sabia' + (s.lar && s.lar.bau && s.lar.bau.n ? ' e tudo o que estava na mochila.' : ' e um pouco do que estava na mochila. O resto ficou num monte de barro onde você caiu.')));
         c.append(botao('Abrir os olhos', () => { J.heroi = null; s.x = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
       }
     }, 2400);

@@ -397,7 +397,8 @@
   J.herdeiro = () => (J.save.prole || [])[0] || null; // o primeiro filho vira o novo começo, criança ou não
   J.herda = function (p) {
     const s = J.save; s.prole = s.prole.filter((q) => q !== p); s.vida++; s.antes = (s.antes || []).concat(s.nome); s.nome = p.nome; s.hp = null; s.fome = 80; s.veneno = 0; s.nasceu = p.dia; s.fogo = null;
-    if (!(s.lar && s.lar.bau && s.lar.bau.n)) for (const m in s.inv) s.inv[m] = Math.floor(s.inv[m] / 4);
+    if (!(s.lar && s.lar.bau && s.lar.bau.n)) { const perda = {}; for (const m in s.inv) { const fica = Math.floor(s.inv[m] / 4); perda[m] = s.inv[m] - fica; s.inv[m] = fica; } if (J.fazTumulo) J.fazTumulo(perda); }
+    s.tracos = J.tracosDe ? J.tracosDe(p) : []; if (s.tracos.includes('sina')) s.sina = 100; s.herdeiroNome = null;
     for (const k in s.per) s.per[k] = { n: Math.floor(s.per[k].n * Math.min(0.92, 0.65 + (p.treino || 0) * 0.03)), x: 0 };
     // a mãe fica no lar; o filho ainda vai encontrar a humana dele
     if (s.hum && s.hum.onde !== 'levada') s.mae = { nome: s.hum.nome }; s.hum = null; J.hum = null; delete s.emb.vale_e0;

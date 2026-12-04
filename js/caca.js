@@ -146,3 +146,39 @@
     return l;
   };
 })();
+
+/* ---------- herdeiros com traços (ideia do Rogue Legacy) e túmulo para recuperar o que caiu (Hollow Knight, Salt and Sanctuary) ---------- */
+(function () {
+  'use strict';
+  const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k;
+  const { som, texto, avisa } = K;
+  C.TRACOS = {
+    forte: ['Braço forte', '+10% de dano'], rijo: ['Couro duro', '+12% de vida'], ligeiro: ['Ligeiro', '+8% de velocidade'], pulmao: ['Fôlego de lobo', '+15 de fôlego'],
+    aguia: ['Olho de águia', '+6% de golpe crítico'], mao: ['Mão boa', 'comida e remédio curam 25% mais'], sina: ['Nasceu com a Sina', 'magias 12% mais fortes e começa com Sina cheia'],
+    medroso: ['Medroso', '-8% de dano, mas rolar gasta 30% menos'], faminto: ['Faminto', 'a fome cai 25% mais rápido, mas +10% de vida'], teimoso: ['Teimoso', 'golpes não interrompem o ataque forte'],
+  };
+  const sorteia = () => { const l = Object.keys(C.TRACOS), a = l[Math.floor(Math.random() * l.length)]; let b = a; while (b === a) b = l[Math.floor(Math.random() * l.length)]; return [a, b]; };
+  const nasce0 = J.nasceFilho; J.nasceFilho = function (nome) { nasce0(nome); const p = J.save.prole[J.save.prole.length - 1]; if (p && !p.tracos) p.tracos = sorteia(); J.salvar(); };
+  J.tracosDe = (p) => (p.tracos || (p.tracos = sorteia()));
+  J.tem = (t) => (J.save && J.save.tracos || []).includes(t);
+  // o herdeiro escolhido no lar; sem escolha, o mais velho
+  const her0 = J.herdeiro; J.herdeiro = () => { const s = J.save, l = s.prole || []; return (s.herdeiroNome && l.find((p) => p.nome === s.herdeiroNome)) || her0(); };
+  const ficha0 = J.aoFicha; J.aoFicha = function (f) {
+    if (ficha0) ficha0(f); const t = J.tem;
+    if (t('forte')) f.dano *= 1.1; if (t('rijo')) f.vida *= 1.12; if (t('ligeiro')) f.vel += 0.08; if (t('pulmao')) f.vigor += 15; if (t('aguia')) f.critico += 0.06;
+    if (t('mao')) f.cura = (f.cura || 1) * 1.25; if (t('sina')) f.magia *= 1.12; if (t('medroso')) { f.dano *= 0.92; f.rola *= 0.7; } if (t('faminto')) f.vida *= 1.1;
+    f.vida = Math.round(f.vida); f.vigor = Math.round(f.vigor);
+  };
+  // ---------- túmulo: o que caiu com você espera no lugar da morte (só o último) ----------
+  const GUARDA = ['pa', 'picareta', 'pa_ferro', 'picareta_ferro', 'cantil', 'acampa', 'vara', 'tocha'];
+  J.fazTumulo = function (perda) {
+    const s = J.save, h = J.heroi; if (!h) return; const inv = {}; let n = 0;
+    for (const m in perda) if (perda[m] > 0 && !GUARDA.includes(m)) { inv[m] = perda[m]; n += perda[m]; }
+    if (!n) return; s.tumulo = { area: F.atual.id, x: Math.round(h.x), y: Math.round(F.chao(h.x)), inv, dono: s.nome };
+  };
+  J.passoTumulo = function () {
+    const s = J.save, h = J.heroi, t = s && s.tumulo; if (!t || !h || t.area !== F.atual.id || h.estado === 'morto') return;
+    if (Math.abs(h.x - t.x) < 30 && Math.abs(h.y - t.y) < 50) { for (const m in t.inv) s.inv[m] = (s.inv[m] || 0) + t.inv[m]; s.tumulo = null; som('raro', 0.8); J.faiscas(t.x, t.y - 16, 30, '#ffb060', 1.3, 'brasa'); texto(h.x, h.y - 70, 'Você recuperou o que ' + (t.dono === s.nome ? 'perdeu' : t.dono + ' deixou'), '#ffd890', true); J.recalcular(); J.salvar(); }
+  };
+  const passo0 = J.passoCaca; J.passoCaca = function (dt) { if (passo0) passo0(dt); J.passoTumulo(); };
+})();

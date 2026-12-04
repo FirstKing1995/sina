@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=36' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=37' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -151,6 +151,15 @@
   }
   // neblina rasteira: uma faixa fina que respira na altura dos pés (cemitério, alagado, vale, serra)
   const NEB = { forno: 0.14, mangue: 0.3, zumbis: 0.32, cobras: 0.26, vale: 0.16, lobos: 0.14, minas: 0.12 };
+  // túmulo: um monte de barro com a marca de uma mão e uma brasa; guarda o que caiu na última morte
+  function tumulo() {
+    const t = J.save && J.save.tumulo; if (!t || t.area !== F.atual.id || t.x < cam.x - 40 || t.x > cam.x + D.VW + 40) return;
+    const x = Math.round(t.x), y = Math.round(t.y), k = 0.6 + 0.4 * Math.sin(tempo * 3);
+    g.fillStyle = '#1a0e08'; g.beginPath(); g.ellipse(x, y, 13, 6, 0, Math.PI, 0); g.fill(); g.fillStyle = '#6a3a20'; g.beginPath(); g.ellipse(x, y, 11, 5, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#8a5030'; for (const [dx, h] of [[-5, 5], [-2, 7], [1, 7], [4, 6]]) g.fillRect(x + dx, y - 4 - h, 2, h); g.fillRect(x - 6, y - 5, 12, 3);
+    g.fillStyle = 'rgba(255,170,80,' + k + ')'; g.fillRect(x - 1, y - 6, 3, 2); brilhos.push([x, y - 8, 46, '255,160,80', 0.5 * k]);
+    if (Math.random() < 0.06) J.poe({ tipo: 'brasa', x: x + (Math.random() - 0.5) * 10, y: y - 6, vx: 0, vy: -25, vida: 1, max: 1, cor: '#ff9a40', tam: 1.2 });
+  }
   // rastros: pegadas dos bichos; as frescas aparecem mais
   function rastros(ox) {
     for (const p of J.pegadas || []) { if (p.x < ox - 10 || p.x > ox + D.VW + 10) continue; const a = Math.max(0, 1 - p.t / 40) * 0.55; if (a < 0.03) continue; g.globalAlpha = a; g.fillStyle = p.esp === 'cobra' ? '#1a2010' : '#160e08'; if (p.esp === 'cobra') g.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 1, 7, 1); else { g.fillRect(Math.round(p.x), Math.round(p.y) - 1 - p.lado, 2, 1); g.fillRect(Math.round(p.x) + 3, Math.round(p.y) - p.lado, 1, 1); } }
@@ -1047,7 +1056,7 @@
     for (const e of J.inimigos) if (e.vivo && e.estado !== 'caido') desenhaInimigo(e);
     for (const r of J.restos) { itemEm(g, r.m, Math.round(r.x - 8), Math.round(r.y - 14 + Math.sin(tempo * 4 + r.x) * 1.5), 0.5); brilhos.push([r.x, r.y - 6, 22, '255,236,180', 0.3]); }
     for (const r of J.rastro) { g.globalAlpha = (r.vida / r.max) * 0.5; quadroHeroi(g, J.save.roupa, r.anim, r.q, r.x, r.y, { dir: r.dir, sil: r.cor }); g.globalAlpha = 1; }
-    neveChao(A, ox, dt); rastros(ox); carcacas(ox);
+    neveChao(A, ox, dt); rastros(ox); carcacas(ox); tumulo();
     desenhaPovo(); desenhaGente(); desenhaHum(); desenhaPet(); desenhaHeroi(h); desenhaLar(true);
     for (const b of J.balas) desenhaBala(b);
     for (const f of J.fx) if (f.tipo !== 'circulo') desenhaFx(f);
