@@ -25,7 +25,7 @@
   // ---------- título ----------
   function titulo() {
     modo = 'titulo'; mostra('titulo'); J.heroi = null; D.escuro = null; D.foco = null;
-    { const f = document.querySelector('#titulo .fundo'); if ((window.CENAS || {}).area_floresta && !f.querySelector('video')) { const v = document.createElement('video'); v.src = 'assets/cenas/area_floresta.mp4?v=1'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; f.append(v); const p = v.play(); if (p && p.catch) p.catch(() => {}); } }
+    { const f = document.querySelector('#titulo .fundo'); if ((window.CENAS || {}).area_floresta && !f.querySelector('video')) { const v = document.createElement('video'); v.src = 'assets/cenas/menu_primeiro.mp4?v=1'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; f.append(v); const p = v.play(); if (p && p.catch) p.catch(() => {}); } }
     if (window.Som) { Som.musica('primeiro'); Som.ambiente('brisa'); Som.fogueira(0); }
     const m = $('titulo-menu'); m.innerHTML = '';
     const s = J.carregar();
@@ -55,7 +55,7 @@
     $('n-pede').hidden = true; $('n-texto').textContent = ''; $('n-img').className = ''; $('n-luz').className = '';
     if (nas) { clearInterval(nas.iv); clearTimeout(nas.tm); if (nas.v) nas.v.pause(); }
     nas = { t: 0, i: -1, part: [], fim: false };
-    requestAnimationFrame(() => { $('n-img').className = 'vai'; $('n-luz').className = 'vai'; });
+    requestAnimationFrame(() => { if (nas.v) return; $('n-img').className = 'vai'; $('n-luz').className = 'vai'; });
     // a abertura em vídeo, quando existe: o barro sobe de verdade por trás do texto
     // a abertura em vídeo, quando existe: sete cenas narradas, com a fala escrita no tempo da voz
     $('n-img').innerHTML = ''; if (!semIntro && (window.CENAS || {}).abertura) {
@@ -64,7 +64,8 @@
       v.onended = fimDoVideo; nas.iv = setInterval(legenda, 150);
       // sem permissão de tocar com som, toca mudo (a fala continua escrita)
       const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
-      if (window.Som && Som.MUS.primeiro) Som.musica('primeiro');
+      // a música fica baixinha embaixo da narração e volta ao normal no fim do vídeo
+      if (window.Som && Som.MUS.primeiro) { nas.volM = nas.volM || Som.MUS.primeiro.vol; Som.MUS.primeiro.vol = 0.12; Som.musica('primeiro'); }
     }
     if (semIntro === true) { nas.fim = true; pedeNome(); } else if (!nas.v) proximaLinha();
   }
@@ -76,7 +77,7 @@
   }
   function fimDoVideo() {
     if (!nas || nas.fim) return; nas.fim = true; clearInterval(nas.iv);
-    $('n-texto').classList.remove('ver'); if (nas.v && !nas.v.ended) nas.v.pause(); nas.tm = setTimeout(pedeNome, 600);
+    $('n-texto').classList.remove('ver'); if (nas.v && !nas.v.ended) nas.v.pause(); if (nas.volM && window.Som) Som.MUS.primeiro.vol = nas.volM; nas.tm = setTimeout(pedeNome, 600);
   }
   function proximaLinha() {
     if (!nas || nas.fim) return;
@@ -95,7 +96,8 @@
     for (const k in C.NIVEIS) { const N = C.NIVEIS[k], b = el('button', 'nivel' + (k === nivel ? ' ativa' : '')); b.append(UI.ico(k === 'normal' ? 'vida' : k === 'duro' ? 'escudo' : 'caveira'), el('b', '', N.nome), el('small', '', N.grau)); b.title = N.desc; b.onclick = () => { nivel = k; try { localStorage.setItem('sina_nivel', k); } catch (e) { /* nada */ } som('abrir', 0.4, k === 'pesadelo' ? 0.7 : 1.2); UI.vibra(8); montaNiveis(); }; c.append(b); }
     $('n-ndesc').textContent = C.NIVEIS[nivel].desc;
   }
-  function pedeNome() { montaNiveis(); $('n-texto').textContent = ''; $('n-pede').hidden = false; $('n-nome').value = ''; if (!toque) $('n-nome').focus(); }
+  // a tela do nome: o herói olhando para quem joga, sério, com os olhos acesos
+  function pedeNome() { $('n-img').innerHTML = ''; $('n-img').className = 'nome'; $('n-luz').className = ''; montaNiveis(); $('n-texto').textContent = ''; $('n-pede').hidden = false; $('n-nome').value = ''; if (!toque) $('n-nome').focus(); }
   function daNome() {
     const n = $('n-nome').value.trim().slice(0, 16); if (!n) { $('n-nome').classList.add('falta'); $('n-nome').focus(); return; }
     try { localStorage.setItem('sina_intro', '1'); } catch (e) { /* nada */ }
@@ -528,7 +530,7 @@
   // ---------- nascimento: partículas de barro e luz ----------
   function passoNasce(dt) {
     const c = $('n-part'), q = c.getContext('2d'); if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; }
-    q.clearRect(0, 0, c.width, c.height); nas.t += dt;
+    q.clearRect(0, 0, c.width, c.height); nas.t += dt; if (nas.v || nas.fim) return; // com o vídeo e na tela do nome não há partículas
     const W = c.width, H = c.height, cx = W * 0.515, cy = H * 0.66;
     if (nas.part.length < 130) { const lado = Math.random(); nas.part.push(lado < 0.5 ? { b: 1, x: cx + (Math.random() - 0.5) * W * 0.35, y: H * 0.86, t: 0, d: 1.6 + Math.random() * 2 } : { b: 0, x: cx + (Math.random() - 0.5) * W * 0.5, y: -10, vy: 26 + Math.random() * 40, t: 0, d: 8 }); }
     for (const p of nas.part) { p.t += dt; if (p.b) { const k = p.t / p.d, e = k * k; const x = p.x + (cx - p.x) * e + Math.sin(k * 9) * 12 * (1 - k), y = p.y + (cy - p.y) * e; q.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * 0.9; q.fillStyle = k > 0.7 ? '#ff9a50' : '#8a4a2a'; q.fillRect(x, y, 4, 4); } else { p.y += p.vy * dt; q.globalAlpha = 0.5 * Math.sin(Math.min(1, p.t / 2) * Math.PI / 2) * Math.max(0, 1 - p.y / H); q.fillStyle = '#ffe6a0'; q.fillRect(p.x + Math.sin(p.t * 1.4) * 8, p.y, 3, 3); } }

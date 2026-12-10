@@ -473,7 +473,7 @@
       if (h.vigor > 0) {
         if (!h.noChao) h.arDash = false;
         if (eixo) h.dir = eixo;
-        h.estado = 'rola'; h.t = 0; h.noAr = !h.noChao; h.esquivou = false; h.carga = 0; h.cheia = false;
+        h.estado = 'rola'; h.t = 0; h.noAr = !h.noChao; if (h.noAr) { J.anel(h.x - h.dir * 10, h.y - 30, 26, '#ffb060', 0.28, 2); J.faiscas(h.x - h.dir * 8, h.y - 30, 7, '#ffcf80', 0.6); } h.esquivou = false; h.carga = 0; h.cheia = false;
         gasta(h, f.rola); J.treina('folego', 0.6); sopro('esquiva'); if (h.noChao) poeira(h.x, h.y, 5, -h.dir);
       } else texto(h.x, h.y - 66, 'sem fôlego', '#9fc49a');
     }
@@ -481,7 +481,7 @@
       const D = h.noAr ? (amu('pena') ? 0.32 : 0.26) : 0.42, k = h.t / D;
       h.vx = h.dir * (h.noAr ? 360 : 290) * (k < 0.7 ? 1 : 0.55);
       if (h.noAr) h.vy = Math.min(h.vy, 20);
-      if (h.noAr && (h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'rola', q: 5, vida: 0.22, max: 0.22, cor: '#c8744a' });
+      if (h.noAr && (h.t * 60 | 0) % 3 === 0) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: 'rola', q: 2 + Math.min(7, Math.floor((h.t / D) * 8)), vida: 0.22, max: 0.22, cor: '#c8744a' });
       if (h.t > D) { h.estado = 'livre'; h.t = 0; }
     }
     if (h.vento > 0 && Math.abs(h.vx) > 80 && Math.random() < 0.35) J.rastro.push({ x: h.x, y: h.y, dir: h.dir, anim: h.anim || 'correr', q: h.quadro || 0, vida: 0.2, max: 0.2, cor: '#9fd8ff' });

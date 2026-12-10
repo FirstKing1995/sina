@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=47' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=48' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -432,7 +432,7 @@
       case 'cava': return ['cavar', Math.floor(((h.t % 0.42) / 0.42) * 8) % 8];
       case 'minera': { const f = (h.t % 0.36) / 0.36; return ['golpe3', f < 0.3 ? 3 : f < 0.6 ? 6 : 8]; }
       case 'come': return ['magia', h.t < 0.3 ? 1 : 2];
-      case 'rola': return h.noAr ? ['rola', 5] : ['rola', Math.min(11, Math.floor((h.t / 0.42) * 12))];
+      case 'rola': return h.noAr ? ['rola', 2 + Math.min(7, Math.floor((h.t / 0.26) * 8))] : ['rola', Math.min(11, Math.floor((h.t / 0.42) * 12))];
       case 'carga': return ['golpe1', h.t < 0.12 ? 2 : 5];
       case 'forte':
         if (h.pesado === 'passa' || h.pesado === 'carga') return ['golpe1', fases(k, [0.06, 0.86], [[4, 5], [6, 9], [10, 11]])];
@@ -811,14 +811,15 @@
       if (Math.random() < 0.04) J.poe({ tipo: 'poeira', x: p.x, y: p.y - 20 - Math.random() * 30, vx: -(p.lado || 1) * 20, vy: -6, vida: 1.2, max: 1.2, cor: '#8a7c66', tam: 2 });
       return;
     }
-    const alvo = C.REGIOES[F.area ? (F.IDS.includes(p.para[0]) ? regDe(p.para[0]) : F.atual.regiao) : F.atual.regiao];
+    const alvo = C.REGIOES[F.IDS.includes(p.para[0]) ? regDe(p.para[0]) : F.atual.regiao] || regiao();
     prop(p.d === 'arco' ? 'arco' : 'caverna', p.x, p.y + 8, { e: p.d === 'arco' ? 1 : 0.92 });
     const h = p.d === 'arco' ? 70 : 58, gr = g.createRadialGradient(p.x, p.y - h * 0.5, 2, p.x, p.y - h * 0.5, 40);
     gr.addColorStop(0, 'rgba(' + alvo.nevoa + ',' + (0.34 + 0.1 * Math.sin(tempo * 1.6 + p.x)) + ')'); gr.addColorStop(1, 'rgba(' + alvo.nevoa + ',0)');
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(p.x - 40, p.y - h * 0.5 - 40, 80, 80); g.restore();
     brilhos.push([p.x, p.y - 34, 76, alvo.nevoa, 0.55]);
   }
-  const regDe = (id) => id.replace('covil_', '');
+  // região de uma área pelo id: tira covil_ e secreta_ (a passagem escondida quebrava aqui e travava o jogo)
+  const regDe = (id) => { const r = id.replace(/^(covil|secreta)_/, ''); return C.REGIOES[r] ? r : F.atual.regiao; };
   // a porta dos antigos: metal liso, redonda, com luzes que ainda piscam (abre depois da primeira verdade)
   function portaAntiga(p) {
     const x = Math.round(p.x), y = Math.round(p.y) + 2, R = 34, aberta = !!(J.save && J.save.verdade1);

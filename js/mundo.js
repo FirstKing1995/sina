@@ -34,11 +34,15 @@
     const proibido = (x) => perto(x, A.portas, 120) || perto(x, A.fogos, 70) || perto(x, A.circulos, 120) || perto(x, A.baus, 60) || (A.arena && x > A.arena.x0 - 60 && x < A.arena.x1 + 60) || A.emboscadas.some((e) => x > e.x0 - 30 && x < e.x1 + 30) || (A.terreno && x > A.terreno.x0 - 20 && x < A.terreno.x1 + 20) || A.escuros.some((e) => x > e.x0 - 40 && x < e.x1 + 40);
     const ant = F.grade; F.grade = A.grade; const antW = F.W; F.W = W;
     // árvores altas: tronco com cipó, galhos lá em cima com um ninho
-    for (let tx = 24; tx < W - 24; tx += 30 + Math.floor(hash(sem + tx) * 30)) {
-      const x = tx * T + 8; if (hash(sem + tx * 3) > (A.id.startsWith('covil') || reg === 'minas' || reg === 'ruinas' || reg === 'forno' ? 0 : reg === 'goblins' || reg === 'zumbis' ? 0.45 : 0.62) || !livre(tx, 3) || proibido(x)) continue;
-      const g = A.topo[tx], alt = 9 + Math.floor(hash(tx * 7 + sem) * 4), top = g - alt; if (top < 6 || !vazio(tx, top - 3, g - 1, 3)) continue;
-      // as raízes do arvorão abrem uns 40% da largura da arte para cada lado: o chão tem de ser plano em tudo isso, senão elas vazam pelo degrau
-      if (!livre(tx, Math.ceil((alt * T + 90) / 304 * 314 * 0.42 / T))) continue;
+    // raio das raízes do arvorão (40% da largura da arte para cada lado) e o maior plano em volta de um bloco
+    const raiz = (alt) => Math.ceil(((alt * T + 90) / 304) * 314 * 0.42 / T), plano = (tx) => { let r = 0; while (r < 12 && livre(tx, r + 1)) r++; return r; };
+    for (let tx0 = 24; tx0 < W - 24; tx0 += 30 + Math.floor(hash(sem + tx0) * 30)) {
+      if (hash(sem + tx0 * 3) > (A.id.startsWith('covil') || reg === 'minas' || reg === 'ruinas' || reg === 'forno' ? 0 : reg === 'goblins' || reg === 'zumbis' ? 0.45 : 0.62)) continue;
+      // a árvore procura o chão mais plano ali perto e encolhe até as raízes caberem nele (antes ela era descartada e o começo ficava sem árvore)
+      let tx = tx0, r = plano(tx0); for (let d = 1; d <= 8; d++) for (const t of [tx0 - d, tx0 + d]) { const q = plano(t); if (q > r) { r = q; tx = t; } }
+      const x = tx * T + 8; if (r < 3 || proibido(x)) continue;
+      let alt = 9 + Math.floor(hash(tx0 * 7 + sem) * 4); while (alt > 6 && raiz(alt) > r) alt--; if (raiz(alt) > r) continue;
+      const g = A.topo[tx], top = g - alt; if (top < 6 || !vazio(tx, top - 3, g - 1, 3)) continue;
       for (let k = -2; k <= 2; k++) F.poe(tx + k, top, 2);
       E.arvores.push({ x, tx, y0: g * T, y1: top * T, id: A.id + '_a' + tx });
       A.coleta.push({ id: A.id + '_ni' + tx, m: um2(NINHO[reg] || NINHO.floresta, tx), x: x + 14, tx: tx + 1, y: top * T, alto: true });
@@ -81,7 +85,7 @@
   // ---------- usar ----------
   J.usaMundo = function (p) {
     const h = J.heroi, s = J.save;
-    if (p.tipo === 'escalar') { h.estado = 'escala'; h.t = 0; h.arv = p.o; if (p.o.corda) h.dir = p.o.lado; h.x = p.o.x - h.dir * 6; h.vx = 0; h.vy = 0; som('pano', 0.4, 1.2); return; }
+    if (p.tipo === 'escalar') { h.estado = 'escala'; h.t = 0; h.arv = p.o; if (p.o.corda) h.dir = p.o.lado; h.x = p.o.x - h.dir * (p.o.corda ? 10.5 : 6); h.vx = 0; h.vy = 0; som('pano', 0.4, 1.2); return; }
     if (p.tipo === 'cavar') { if (!temPa()) { texto(h.x, h.y - 66, 'precisa de uma pá', '#e0b070'); return; } h.estado = 'cava'; h.t = 0; h.vx = 0; h.alvoM = p.o; h.dir = Math.sign(p.o.x - h.x) || h.dir; h.golpes = 0; return; }
     if (p.tipo === 'romper') { if (!temPic()) { texto(h.x, h.y - 66, 'precisa de picareta', '#e0b070'); return; } const r = p.o; h.estado = 'minera'; h.t = 0; h.vx = 0; h.alvoV = { x: r.x, y: h.y - 30, d: Math.sign(h.x - r.x) || 1, id: r.id, rocha: r }; h.dir = Math.sign(r.x - h.x) || h.dir; h.golpes = 0; return; }
     if (p.tipo === 'minerar') { if (!temPic()) { texto(h.x, h.y - 66, 'precisa de picareta', '#e0b070'); return; } h.estado = 'minera'; h.t = 0; h.vx = 0; h.alvoV = p.o; h.dir = p.o.d > 0 ? -1 : 1; if (Math.abs(p.o.x - h.x) > 4) h.dir = Math.sign(p.o.x - h.x); h.golpes = 0; }
@@ -90,7 +94,7 @@
   J.passoMundo = function (h, dt, e) {
     const s = J.save;
     if (h.estado === 'escala') {
-      const a = h.arv, sobe = e.cima ? -1 : e.baixo ? 1 : 0; h.vx = 0; h.vy = 0; h.x += (a.x - h.dir * 6 - h.x) * Math.min(1, dt * 12); h.y += sobe * 96 * dt * (h.ficha.vel || 1);
+      const a = h.arv, sobe = e.cima ? -1 : e.baixo ? 1 : 0; h.vx = 0; h.vy = 0; h.x += (a.x - h.dir * (a.corda ? 10.5 : 6) - h.x) * Math.min(1, dt * 12); h.y += sobe * 96 * dt * (h.ficha.vel || 1);
       if (sobe) { h.passoE = (h.passoE || 0) + dt; if (h.passoE > 0.28) { h.passoE = 0; som('madeira', 0.12, 1.6 + Math.random() * 0.3); if (Math.random() < 0.5) fx({ tipo: 'folha', x: h.x + rnd(-6, 6), y: h.y - 40, vx: rnd(-20, 20), vy: rnd(10, 40), grav: 120, vida: 1, max: 1, cor: '#3e6a4c', tam: 2 }); } }
       h.andou += Math.abs(sobe) * 96 * dt;
       if (h.y <= a.y1 + 2) { h.y = a.y1; h.estado = 'livre'; h.t = 0; h.noChao = true; h.x = a.x + (a.corda ? a.lado * 16 : h.dir * 10); J.treina('pernas', 3); som('pano', 0.4, 1.4); }

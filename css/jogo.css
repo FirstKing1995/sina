@@ -230,3 +230,7 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 #b-postura { height: 5px; margin-top: 3px; background: #0008; } #b-postura i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #d8c070, #fff0b0); transition: width .15s; }
 #b-postura.quebrou i { width: 100% !important; background: #ffffff; animation: pisca .25s steps(2) infinite; } @keyframes pisca { 50% { opacity: .3; } }
 #chefe.furia #chefe-nome { color: #ff8a60; text-shadow: 0 0 10px #ff4020; } #chefe.furia #b-chefe { box-shadow: 0 0 12px #ff402088; }
+/* tela do nome (v48): o herói de frente, sério, olhos acesos, respirando devagar */
+#n-img.nome { background: #000 url(../assets/cenas/nome_primeiro.webp) 50% 30% / cover; filter: none; transform: none; animation: nomeV 1.6s ease-out forwards, nomeR 7s ease-in-out 1.6s infinite; }
+@keyframes nomeV { 0% { filter: brightness(0); transform: scale(1.06); } 100% { filter: brightness(.82); transform: scale(1.03); } }
+@keyframes nomeR { 0%, 100% { filter: brightness(.82); transform: scale(1.03); } 50% { filter: brightness(.95) saturate(1.1); transform: scale(1.045); } }
