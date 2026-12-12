@@ -184,4 +184,17 @@
   }, 60);
   document.addEventListener('visibilitychange', () => { for (const n in MUS) { const m = MUS[n]; if (!m.A) continue; if (document.hidden) { m.A.pause(); if (m.B) m.B.pause(); } else if (m.quer) toca(m, m.A); } });
   S.MUS = MUS;
+  // anúncio cobrindo a tela: tudo calado, sem mexer na preferência guardada
+  let calado = null;
+  S.calar = function (sim) {
+    if (sim) {
+      if (calado) return; calado = { vol: Object.assign({}, S.vol), tocando: [] };
+      S.vol.efeitos = S.vol.ambiente = S.vol.musica = 0; if (saida) saida.gain.value = 0;
+      for (const k in lacos) if (!lacos[k].paused) { calado.tocando.push(lacos[k]); lacos[k].pause(); }
+    } else if (calado) {
+      Object.assign(S.vol, calado.vol); if (saida) saida.gain.value = 0.75 * S.vol.efeitos;
+      for (const el of calado.tocando) el.play().catch(() => {});
+      calado = null;
+    }
+  };
 })(window);

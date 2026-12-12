@@ -1,4 +1,4 @@
-/* SINA · a vila. Quatro pessoas presas nos caminhos: quem você solta vai morar na Clareira do Rio e trabalha por lá. */
+/* FIRST · a vila. Quatro pessoas presas nos caminhos: quem você solta vai morar na Clareira do Rio e trabalha por lá. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k, T = F.T;

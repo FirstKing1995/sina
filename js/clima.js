@@ -1,5 +1,5 @@
-/* SINA · o tempo que faz. Chuva come a tocha e a lenha, neblina esconde os dois lados, neve cansa quem está mal vestido,
-   vento empurra flecha, cinza enche a Sina e a tempestade derruba raio onde avisa. */
+/* FIRST · o tempo que faz. Chuva come a tocha e a lenha, neblina esconde os dois lados, neve cansa quem está mal vestido,
+   vento empurra flecha, cinza enche a Chama e a tempestade derruba raio onde avisa. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, K = J.k;

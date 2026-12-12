@@ -1,4 +1,4 @@
-/* SINA · controles de toque: manche solto à esquerda, leque de botões à direita em volta do golpe, mira arrastando o próprio golpe,
+/* FIRST · controles de toque: manche solto à esquerda, leque de botões à direita em volta do golpe, mira arrastando o próprio golpe,
    botões que o jogador muda de lugar e de tamanho. E o cartão das armas, o trilho do caminho e o próximo passo. */
 (function () {
   'use strict';

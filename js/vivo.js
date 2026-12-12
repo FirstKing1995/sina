@@ -1,4 +1,4 @@
-/* SINA · o cenário vivo: vento, capim que se abre, cipós, bichinhos que reagem, olhos na mata, bandos ao longe e os sons da natureza.
+/* FIRST · o cenário vivo: vento, capim que se abre, cipós, bichinhos que reagem, olhos na mata, bandos ao longe e os sons da natureza.
    Só enfeita: nada daqui muda regra. Usa as peças de assets/floresta/detalhes.webp e bichinhos.webp. */
 (function () {
   'use strict';

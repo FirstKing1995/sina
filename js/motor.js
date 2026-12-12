@@ -1,4 +1,4 @@
-/* SINA · regras. Física, combate, coleta, criação, perícias, títulos, morte e vidas.
+/* FIRST · regras. Física, combate, coleta, criação, perícias, títulos, morte e vidas.
    Posições em pixels do mundo; x é o meio do corpo e y é a sola do pé. */
 (function () {
   'use strict';
@@ -371,7 +371,7 @@
     const M = C.MAGIAS[id];
     if (!M || (h.espera[id] || 0) > 0) return;
     const custo = Math.round(M.custo * (h.ficha.magCusto || 1));
-    if (h.sina < custo) { texto(h.x, h.y - 66, 'falta Sina', '#ffb070'); return; }
+    if (h.sina < custo) { texto(h.x, h.y - 66, 'falta Chama', '#ffb070'); return; }
     h.sina -= custo; h.espera[id] = M.espera * (h.ficha.magEspera || 1);
     h.estado = 'magia'; h.t = 0; h.dur = 0.46; h.magia = id; h.magiaFeita = false;
     if (h.noChao) h.vx = 0; else h.vy = Math.min(h.vy, -60);
@@ -832,9 +832,31 @@
     const h = J.heroi, s = J.save; h.estado = 'morto'; h.t = 0; h.vy = -160; h.vx = -h.dir * 60; J.causa = quem;
     som('morte', 0.9, 0.8); treme(10); J.pausa = 0.35; J.lento = 1.5;
     J.faiscas(h.x, h.y - 30, 40, '#ff9a50', 1.4, 'brasa');
-    // 1) a última fogueira em que dormiu guarda você uma vez; 2) depois, o primeiro filho continua (mesmo criança); 3) sem ninguém, recomeça
-    const fg = s.fogo, fo = fg && !fg.usado && F.area(fg.area).fogos.find((q) => q.id === fg.id);
-    if (fo) { if (J.fazTumulo) { const p = {}; for (const m in s.inv) if (s.inv[m] > 0 && !['pa', 'picareta', 'pa_ferro', 'picareta_ferro', 'cantil', 'acampa', 'vara', 'tocha'].includes(m)) { p[m] = s.inv[m]; s.inv[m] = 0; } J.fazTumulo(p); } fg.usado = 1; s.area = fg.area; s.x = fo.x; s.y = fo.y; s.hp = null; s.veneno = 0; s.fome = Math.max(s.fome, 45); J.salvar(true); avisa('morte', { fogo: true, quem, nomeFogo: fo.nome || 'fogueira' }); return; }
+    // 1) a última fogueira em que dormiu guarda você uma vez (duas no FIRST completo);
+    // 2) depois, um anúncio curto dá mais uma volta (até 3 por dia; no completo, sem anúncio e sem limite);
+    // 3) recusou: o primeiro filho continua (mesmo criança); 4) sem ninguém, recomeça
+    const fo = fogoGuardado();
+    if (fo && (s.fogo.usado || 0) < J.guardasFogo()) { s.fogo.usado = (s.fogo.usado || 0) + 1; voltarNoFogo(fo); avisa('morte', { fogo: true, quem, nomeFogo: fo.nome || 'fogueira' }); return; }
+    if (J.podeVoltaExtra()) { s.morteAberta = quem; J.salvar(true); avisa('morte', { extra: true, quem, nomeFogo: fo ? fo.nome || 'fogueira' : null }); return; }
+    J.destino(quem);
+  };
+  const premium = () => !!(window.Recompensa && Recompensa.premium());
+  J.guardasFogo = () => premium() ? 2 : 1;
+  J.VOLTAS_DIA = 3;
+  J.podeVoltaExtra = () => !!window.Recompensa && Recompensa.resta('volta', J.VOLTAS_DIA) > 0;
+  function fogoGuardado() { const fg = J.save.fogo; return fg && F.area(fg.area) && F.area(fg.area).fogos.find((q) => q.id === fg.id); }
+  // volta na fogueira (ou no começo da floresta, se nunca dormiu numa); a mochila fica num monte de barro
+  function voltarNoFogo(fo) {
+    const s = J.save;
+    if (J.fazTumulo) { const p = {}; for (const m in s.inv) if (s.inv[m] > 0 && !['pa', 'picareta', 'pa_ferro', 'picareta_ferro', 'cantil', 'acampa', 'vara', 'tocha'].includes(m)) { p[m] = s.inv[m]; s.inv[m] = 0; } J.fazTumulo(p); }
+    if (fo) { s.area = s.fogo.area; s.x = fo.x; s.y = fo.y; } else { s.area = 'floresta'; s.x = null; }
+    s.hp = null; s.veneno = 0; s.fome = Math.max(s.fome, 45); delete s.morteAberta; J.salvar(true);
+  }
+  // o anúncio foi visto (ou é o completo): volta mais uma vez
+  J.voltaExtra = function () { voltarNoFogo(fogoGuardado()); };
+  // recusou a volta: segue o destino de sempre
+  J.destino = function (quem) {
+    const s = J.save; delete s.morteAberta;
     const her = J.herdeiro ? J.herdeiro() : null;
     if (her) { J.memoria(); const pai = s.nome; J.herda(her); J.salvar(true); avisa('morte', { herda: true, quem, pai }); }
     else { J.memoria(); J.apagar(); avisa('morte', { herda: false, quem, pequeno: s.prole && s.prole.length ? s.prole[0].nome : null }); }
@@ -885,7 +907,7 @@
 
   // ---------- guardar ----------
   const CHAVE = 'sina_primeiro';
-  J.salvar = (semLugar) => { const s = J.save, h = J.heroi; if (!s) return; if (!semLugar && h && h.estado !== 'morto') { s.x = h.ultimoSeguro.x; s.y = h.ultimoSeguro.y; s.hp = h.hp; s.sina = h.sina; } if (J.semSalvar) return; try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch (e) { /* sem espaço ou bloqueado */ } };
+  J.salvar = (semLugar) => { const s = J.save, h = J.heroi; if (!s || s.acabou) return; if (!semLugar && h && h.estado !== 'morto') { s.x = h.ultimoSeguro.x; s.y = h.ultimoSeguro.y; s.hp = h.hp; s.sina = h.sina; } if (J.semSalvar) return; try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch (e) { /* sem espaço ou bloqueado */ } };
   J.carregar = () => { try { const s = JSON.parse(localStorage.getItem(CHAVE)); return s && s.nome ? s : null; } catch (e) { return null; } };
-  J.apagar = () => { if (J.semSalvar) return; try { localStorage.removeItem(CHAVE); } catch (e) { /* nada */ } };
+  J.apagar = () => { if (J.save) J.save.acabou = 1; if (J.semSalvar) return; try { localStorage.removeItem(CHAVE); } catch (e) { /* nada */ } };
 })();

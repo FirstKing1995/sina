@@ -1,10 +1,12 @@
-/* SINA · telas, controles e o laço do jogo. */
+/* FIRST · telas, controles e o laço do jogo. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, D = window.Desenho, UI = window.UI;
   const $ = (id) => document.getElementById(id);
   const toque = matchMedia('(pointer: coarse)').matches || /[?&]toque/.test(location.search);
   const som = (n, v, t) => window.Som && Som.tocar(n, v, t);
+  // anúncio com prêmio e FIRST completo (produto 'first-completo' na loja do Brasa)
+  if (window.Recompensa) Recompensa.iniciar({ jogo: 'first', nome: 'FIRST', completo: 'first-completo', preco: 'R$ 9,99', pausar: (sim) => { if (window.Som && Som.calar) Som.calar(sim); } });
   let modo = 'carga'; // carga | titulo | nasce | jogo | menu | fogo | morte
   const TELAS = ['titulo', 'nasce', 'menu', 'fogo', 'morte', 'batiza'];
   function mostra(id) { for (const t of TELAS) $(t).hidden = t !== id; $('hud').hidden = !['jogo', 'menu', 'fogo', 'morte', 'batiza'].includes(modo) || modo === 'morte'; $('toque').hidden = !(toque && modo === 'jogo'); document.body.dataset.modo = modo; solta(); }
@@ -130,6 +132,8 @@
     // save de antes do mapa crescer: volta para a última fogueira
     if (velho) { J.save.v = 3; J.save.prole = J.save.prole || []; J.save.emb = {}; const f = s.fogo && F.area(s.fogo.area).fogos.find((o) => o.id === s.fogo.id); if (f) { J.save.area = s.fogo.area; J.save.x = f.x; J.save.y = f.y; } else { J.save.area = 'floresta'; J.save.x = null; } }
     J.entrarArea(J.save.area); D.centrar(); D.escuro = null; modo = 'jogo'; mostra(null); areaVista = null; vesteRetrato();
+    // fechou o jogo na tela da morte: a escolha continua de pé
+    if (J.save.morteAberta) J.morrer(J.save.morteAberta);
   }
 
   // ---------- cenas animadas (vídeos curtos): a abertura e a primeira vez em cada caminho ----------
@@ -189,7 +193,7 @@
     else if (tipo === 'criou') { const n = x.tipo === 'arma' ? C.ARMAS[x.id].nome : x.tipo === 'roupa' ? C.ROUPAS[x.id].nome : x.tipo === 'amuleto' ? C.AMULETOS[x.id].nome : x.nome; if (x.tipo) conquista(x.tipo === 'arma' ? 'Nova arma' : x.tipo === 'roupa' ? 'Nova roupa' : x.tipo === 'amuleto' ? 'Novo amuleto' : 'Feito', n); }
     else if (tipo === 'roupa') vesteRetrato();
     else if (tipo === 'titulo') conquista(x[1], x[2], '#e9c47a');
-    else if (tipo === 'magia') { const m = C.MAGIAS[x]; conquista('A Sina ensinou: ' + m.nome, m.desc, m.cor); if (x === 'brasa') setTimeout(() => dica('magia'), 5200); }
+    else if (tipo === 'magia') { const m = C.MAGIAS[x]; conquista('A Chama ensinou: ' + m.nome, m.desc, m.cor); if (x === 'brasa') setTimeout(() => dica('magia'), 5200); }
     else if (tipo === 'chefe') J.mostraArea(x.T.nome, 'dono deste caminho');
     else if (tipo === 'venceu') { setTimeout(() => J.mostraArea(x.T.nome + ' caiu', 'O círculo no fundo acordou'), 900); const n = Object.keys(s.chefes).length; if (n === 2) setTimeout(() => conquista('Um quinto caminho se abriu', 'Na clareira, as raízes soltaram a passagem para o Vale do Rio Manso.', '#8fe0c8'), 6000); if (n === 4) setTimeout(() => conquista('Os quatro donos caíram', 'A floresta é sua. Ainda há uma casa para levantar no Vale do Rio Manso.', '#8fe0c8'), 6000); }
     else if (tipo === 'morte') morreu(x);
@@ -243,10 +247,11 @@
       if (x.fogo) {
         $('morte-tit').textContent = s.nome + ' cai, mas a brasa guarda';
         $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
-        c.append(el('p', 'nota', 'A ' + x.nomeFogo + ' guardou você desta vez. Ela só guarda uma vez: durma numa fogueira de novo para ter onde voltar. O que estava na mochila ficou num monte de barro onde você caiu: volte lá para pegar. Se cair de novo antes, perde. Sem fogueira guardando, ' + ((s.prole || []).length ? s.prole[0].nome + ' continua no seu lugar.' : 'tudo recomeça do barro.')));
-        c.append(botao('Acordar na fogueira', () => { J.heroi = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
+        c.append(el('p', 'nota', 'A ' + x.nomeFogo + ' guardou você desta vez. ' + (J.guardasFogo() > 1 ? 'Com o FIRST completo ela guarda duas vezes' : 'Ela só guarda uma vez') + ': durma numa fogueira de novo para ter onde voltar. O que estava na mochila ficou num monte de barro onde você caiu: volte lá para pegar. Se cair de novo antes, perde. Sem fogueira guardando, ' + ((s.prole || []).length ? s.prole[0].nome + ' continua no seu lugar.' : 'tudo recomeça do barro.')));
+        c.append(botao('Acordar na fogueira', acordaNoFogo, 'ir'));
         return;
       }
+      if (x.extra) { ofereceVolta(x); return; }
       $('morte-tit').textContent = x.herda ? x.pai + ' cai. O sangue fica.' : s.nome + ' voltou ao barro';
       $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
       const tot = Object.values(s.mortes).reduce((a, b) => a + b, 0);
@@ -260,6 +265,28 @@
         c.append(botao('Abrir os olhos', () => { J.heroi = null; s.x = null; J.entrarArea(s.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }, 'ir'));
       }
     }, 2400);
+  }
+  function acordaNoFogo() { J.heroi = null; J.entrarArea(J.save.area); D.centrar(); areaVista = null; modo = 'jogo'; mostra(null); }
+  // a fogueira já guardou: um anúncio curto dá mais uma volta (no FIRST completo, sem anúncio)
+  function ofereceVolta(x) {
+    const s = J.save, c = $('morte-corpo'), R = window.Recompensa, pago = R.premium(), resta = R.resta('volta', J.VOLTAS_DIA);
+    const onde = x.nomeFogo ? 'na ' + x.nomeFogo : 'no começo da floresta';
+    const depois = (s.prole || []).length ? (J.herdeiro() || s.prole[0]).nome + ' continua no seu lugar' : 'tudo recomeça do barro';
+    $('morte-tit').textContent = s.nome + ' cai, e a brasa ainda pulsa';
+    $('morte-sub').textContent = C.MORTES[x.quem] || 'A floresta engoliu você.';
+    c.append(el('p', 'nota', (pago ? 'Com o FIRST completo, a brasa guarda você mais uma vez, sem anúncio.' : 'Assista a um anúncio curto e a brasa guarda você mais uma vez.') + ' Você acorda ' + onde + ' com tudo o que sabe. O que estava na mochila fica num monte de barro onde você caiu. Se recusar, ' + depois + '.'));
+    if (!pago && resta < Infinity) c.append(el('p', 'nota', resta === 1 ? 'Hoje ainda dá para voltar assim uma vez.' : 'Hoje ainda dá para voltar assim ' + resta + ' vezes.'));
+    let ocupado = false;
+    const sim = botao(pago ? 'Voltar ' + onde : 'Assistir e voltar ' + onde, () => {
+      if (ocupado) return; ocupado = true;
+      R.assistir({ id: 'volta', limite: J.VOLTAS_DIA, botao: 'Voltar ' + onde }).then((ok) => {
+        ocupado = false;
+        if (ok) { J.voltaExtra(); acordaNoFogo(); }
+      });
+    }, 'ir');
+    const nao = botao('Aceitar o destino', () => { if (ocupado) return; c.innerHTML = ''; J.destino(x.quem); });
+    c.append(sim, nao);
+    if (!pago) R.botaoCompleto(c, 'FIRST completo: sem anúncios, fogueira que guarda duas vezes');
   }
   const tempo = (t) => { t = Math.round(t); const m = Math.floor(t / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min ' + (t % 60) + ' s'; };
 

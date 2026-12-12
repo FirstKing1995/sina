@@ -1,4 +1,4 @@
-/* SINA · os fornos das Ruínas do Oleiro: cada um respira num ciclo de 3,6 s. Brasa quieta, depois a boca
+/* FIRST · os fornos das Ruínas do Oleiro: cada um respira num ciclo de 3,6 s. Brasa quieta, depois a boca
    acende (aviso) e por fim solta uma labareda para cima: quem estiver em cima queima (uma vez por labareda). */
 (function () {
   const J = window.Jogo, F = window.Fase, T = 16, CICLO = 3.6, AVISO = 2.2, FOGO = 2.8;

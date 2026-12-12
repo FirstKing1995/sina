@@ -1,4 +1,4 @@
-/* SINA · evolução. Três árvores que crescem juntas:
+/* FIRST · evolução. Três árvores que crescem juntas:
    1) os reinos do herói (Barro, Brasa, Ferro, Ruína...), a escada de poder da HISTORIA.md, com três graus cada;
    2) os marcos das perícias: nos níveis 5, 10 e 15 cada perícia libera um efeito de verdade;
    3) as espécies também evoluem: cada 40 mortes de uma espécie ela aprende, fica mais dura e manda veteranos. */
@@ -11,7 +11,7 @@
   // pontos = soma dos níveis das perícias; donos = chefes vencidos. Graus: inicial, médio, pleno.
   C.REINOS = [
     { id: 'barro', nome: 'Barro', cor: '#c08a5a', pede: { p: 0, d: 0 }, desc: 'Corpo cru, rachado, com as marcas de dedo de quem moldou. Armas de pedra e osso.', corpo: 'Rachaduras fundas; cabelo curto e grosso.' },
-    { id: 'brasa', nome: 'Brasa', cor: '#ff9a40', pede: { p: 22, d: 2 }, desc: 'A Sina acende. As rachaduras começam a fechar e as mais fundas brilham por dentro.', corpo: 'Rachaduras fechando; cabelo passa do pescoço.' },
+    { id: 'brasa', nome: 'Brasa', cor: '#ff9a40', pede: { p: 22, d: 2 }, desc: 'A Chama acende. As rachaduras começam a fechar e as mais fundas brilham por dentro.', corpo: 'Rachaduras fechando; cabelo passa do pescoço.' },
     { id: 'ferro', nome: 'Ferro', cor: '#c8c8d0', pede: { p: 50, d: 5 }, desc: 'Corpo endurecido. Técnicas de duas mãos, prata e ferro bom.', corpo: 'Pele lisa e firme, cor de gente; cabelo pelos ombros.' },
     { id: 'ruina', nome: 'Ruína', cor: '#70e0d0', pede: { p: 85, d: 8, verdade: 1 }, desc: 'A tecnologia dos antigos responde a você. Energia nas mãos.', corpo: 'Linhas finas de luz que aparecem ao lutar; cabelo comprido, preso.' },
     { id: 'estrela', nome: 'Estrela', cor: '#b8a0ff', pede: { p: 140, d: 14, verdade: 2 }, desc: 'Magia e máquina juntas. Viagem entre mundos.', corpo: 'Brilho leve na pele; cabelo longo que se move como ao vento.', longe: true },
@@ -41,7 +41,7 @@
     pernas: [[5, 'Passo largo', '+4% de velocidade'], [10, 'Mola', '+4% de pulo'], [15, 'Vento nos pés', '+6% de velocidade']],
     coleta: [[5, 'Mão de curandeira', 'comida e remédio curam 20% mais'], [10, 'Olho de caçador', 'bichos derrubam material a mais (15%)'], [15, 'Mato amigo', 'comida e remédio curam 40% mais']],
     oficio: [[5, 'Fio de fábrica', 'arma nova já sai afiada (+1)'], [10, 'Costura dupla', 'roupa nova já sai reforçada (+1)'], [15, 'Mão de mestre', 'arma nova sai com +2 de fio']],
-    magia: [[5, 'Sina mansa', 'magias custam 15% menos'], [10, 'Sina rápida', 'a espera das magias cai 25%'], [15, 'Sina funda', '+15% de força nas magias']],
+    magia: [[5, 'Chama mansa', 'magias custam 15% menos'], [10, 'Chama rápida', 'a espera das magias cai 25%'], [15, 'Chama funda', '+15% de força nas magias']],
   };
   J.marco = (k, n) => (J.nivel(k) >= n);
   J.aoFicha = function (f) {

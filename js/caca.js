@@ -154,7 +154,7 @@
   const { som, texto, avisa } = K;
   C.TRACOS = {
     forte: ['Braço forte', '+10% de dano'], rijo: ['Couro duro', '+12% de vida'], ligeiro: ['Ligeiro', '+8% de velocidade'], pulmao: ['Fôlego de lobo', '+15 de fôlego'],
-    aguia: ['Olho de águia', '+6% de golpe crítico'], mao: ['Mão boa', 'comida e remédio curam 25% mais'], sina: ['Nasceu com a Sina', 'magias 12% mais fortes e começa com Sina cheia'],
+    aguia: ['Olho de águia', '+6% de golpe crítico'], mao: ['Mão boa', 'comida e remédio curam 25% mais'], sina: ['Nasceu com a Chama', 'magias 12% mais fortes e começa com Sina cheia'],
     medroso: ['Medroso', '-8% de dano, mas rolar gasta 30% menos'], faminto: ['Faminto', 'a fome cai 25% mais rápido, mas +10% de vida'], teimoso: ['Teimoso', 'golpes não interrompem o ataque forte'],
   };
   const sorteia = () => { const l = Object.keys(C.TRACOS), a = l[Math.floor(Math.random() * l.length)]; let b = a; while (b === a) b = l[Math.floor(Math.random() * l.length)]; return [a, b]; };
@@ -188,7 +188,7 @@
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k;
   const { som, texto, avisa } = K;
-  C.REGRAS_DESAFIO = [['Veteranos', 'todo inimigo é veterano'], ['Escuridão', 'é sempre noite lá dentro'], ['Frágil', 'você leva 30% a mais'], ['Faminto', 'a fome cai três vezes mais rápido'], ['Sangue quente', 'cada golpe seu enche a Sina em dobro']];
+  C.REGRAS_DESAFIO = [['Veteranos', 'todo inimigo é veterano'], ['Escuridão', 'é sempre noite lá dentro'], ['Frágil', 'você leva 30% a mais'], ['Faminto', 'a fome cai três vezes mais rápido'], ['Sangue quente', 'cada golpe seu enche a Chama em dobro']];
   J.desafioHoje = () => { const n = F.diaDesafio(); return { n, reg: F.regiaoDesafio(n), regra: C.REGRAS_DESAFIO[(n * 7) % C.REGRAS_DESAFIO.length] }; };
   J.desafioFeito = () => J.save && J.save.desafio === F.diaDesafio();
   J.entraDesafio = function () {

@@ -1,4 +1,4 @@
-/* SINA · o menu: trilho de abas, lista de um lado e detalhe do outro. Os ícones saem de assets/ui/icones.webp. */
+/* FIRST · o menu: trilho de abas, lista de um lado e detalhe do outro. Os ícones saem de assets/ui/icones.webp. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, D = window.Desenho, B = window.BARRO;
@@ -102,7 +102,7 @@
         if (it.t === 'arma') { const A = C.ARMAS[it.v]; topoD(d, UI.iconeArma(it.v, 64), it.nome, C.PERICIAS[A.per][0]); num(d, [['Dano', danoDe(it.v), s.arma !== it.v ? danoDe(it.v) - danoDe(s.arma) : 0], ['Rapidez', Math.round(60 / A.tempo / 2) + '/min'], ['Alcance', A.alcance], ['Abalo', A.quebra]]); d.append(el('p', '', A.desc), el('p', 'jeito', C.ESTILOS[A.per].nota)); if (s.arma !== it.v) d.append(bt('Empunhar', () => { J.empunhar(it.v); pinta(); }, 'ir', 'golpe')); else d.append(el('p', 'nota', 'Está na sua mão.')); }
         else if (it.t === 'roupa') { const R = C.ROUPAS[it.v]; topoD(d, icRoupa(it.v, 64), R.nome, 'Roupa'); num(d, [['Defesa', Math.round(R.def * 100) + '%', s.roupa !== it.v ? Math.round((R.def - C.ROUPAS[s.roupa].def) * 100) : 0], ['Vida', '+' + (R.vida || 0)], ['Fôlego', '+' + (R.vigor || 0)], ['Reforço', (s.reforco[it.v] || 0) + '/3']]); d.append(el('p', '', R.desc)); if (s.roupa !== it.v) d.append(bt('Vestir', () => { J.vestir(it.v); pinta(); }, 'ir', 'escudo')); else d.append(el('p', 'nota', 'Você está vestindo.')); }
         else if (it.t === 'amu') { const A = C.AMULETOS[it.v], usa = s.amu.includes(it.v); topoD(d, UI.item('a_' + it.v, 64), A.nome, 'Amuleto · ' + s.amu.length + ' de ' + J.vagasAmu() + ' no pescoço'); d.append(el('p', '', A.desc), bt(usa ? 'Tirar' : 'Pendurar', () => { J.poeAmuleto(it.v); pinta(); }, usa ? '' : 'ir')); }
-        else if (it.t === 'mag') { const M = C.MAGIAS[it.v], i = s.magias.indexOf(it.v); topoD(d, UI.ico(it.v, 'grande'), M.nome, 'Magia'); num(d, [['Custo', M.custo + ' Sina'], ['Espera', M.espera + ' s']]); d.append(el('p', '', M.desc)); if (i === 0) d.append(el('p', 'nota', 'Sempre no primeiro botão.')); else if (s.magia2 !== it.v) d.append(bt('Pôr no segundo botão', () => { s.magia2 = it.v; J.salvar(); pinta(); montaMagias(); }, 'ir')); else d.append(el('p', 'nota', 'No segundo botão.')); }
+        else if (it.t === 'mag') { const M = C.MAGIAS[it.v], i = s.magias.indexOf(it.v); topoD(d, UI.ico(it.v, 'grande'), M.nome, 'Magia'); num(d, [['Custo', M.custo + ' de Chama'], ['Espera', M.espera + ' s']]); d.append(el('p', '', M.desc)); if (i === 0) d.append(el('p', 'nota', 'Sempre no primeiro botão.')); else if (s.magia2 !== it.v) d.append(bt('Pôr no segundo botão', () => { s.magia2 = it.v; J.salvar(); pinta(); montaMagias(); }, 'ir')); else d.append(el('p', 'nota', 'No segundo botão.')); }
         else {
           const m = it.v, K = C.COMER[m]; topoD(d, icMat(m, 64), C.MAT[m], s.inv[m] + ' na mochila');
           if (K) { num(d, [['Vida', '+' + (K.vida || 0)], ['Fome', '+' + (K.fome || 0)]].concat(K.cura ? [['Veneno', 'tira']] : [])); d.append(bt('Usar', () => { J.comer(m); pinta(); }, 'ir', 'comer')); }
@@ -181,7 +181,7 @@
       });
       cab.append(esc, el('p', 'nota', 'Cada reino: +7% de vida e dano, e o corpo muda. Cada grau: +2%. Os pontos vêm só do uso: ninguém dá pontos a você.')); c.append(cab);
       // os ramos das perícias, com os marcos
-      const RAMOS = [['Luta', ['punho', 'porrete', 'lamina', 'espada', 'machado', 'lanca', 'arco']], ['Corpo', ['corpo', 'folego', 'pernas']], ['Mãos', ['coleta', 'oficio']], ['Sina', ['magia']]];
+      const RAMOS = [['Luta', ['punho', 'porrete', 'lamina', 'espada', 'machado', 'lanca', 'arco']], ['Corpo', ['corpo', 'folego', 'pernas']], ['Mãos', ['coleta', 'oficio']], ['Chama', ['magia']]];
       for (const [nome, l] of RAMOS) {
         c.append(el('h3', 'ramo', nome)); const g = el('div', 'cartoes');
         for (const k of l) {

@@ -1,4 +1,4 @@
-/* SINA · o companheiro: o filhote do Alfa. Depois que o Alfa cai, o filhote fica na toca, magro.
+/* FIRST · o companheiro: o filhote do Alfa. Depois que o Alfa cai, o filhote fica na toca, magro.
    Quem der carne a ele ganha um lobo-guará que segue, morde quem já está brigando com você, late para
    o que está escondido e traz o que acha pelo chão. Cresce com as mordidas (três tamanhos). Não morre:
    quando apanha, recua e volta. Guardado em save.pet = { nome, xp, dia }. */

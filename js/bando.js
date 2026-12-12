@@ -1,4 +1,4 @@
-/* SINA · o comportamento dos inimigos.
+/* FIRST · o comportamento dos inimigos.
    Eles leem o que você faz: saltam para fora do golpe, pulam por cima para pegar as costas, aparam com escudo,
    revidam no meio da sua sequência, castigam quem come, carrega ou fica sem fôlego, e atacam dos dois lados.
    A esperteza (manha, 0 a 1) cresce com o caminho andado e com quantos da espécie você já matou. */

@@ -1,4 +1,4 @@
-/* SINA · o Primeiro. Tudo o que é conteúdo: espécies, armas, roupas, receitas, perícias, títulos, magias e textos. */
+/* FIRST · o Primeiro. Tudo o que é conteúdo: espécies, armas, roupas, receitas, perícias, títulos, magias e textos. */
 (function () {
   'use strict';
   const C = window.Dados = {};
@@ -118,7 +118,7 @@
     orelhas: { nome: 'Colar de orelhas', desc: '+20% de dano em goblins, e nenhum deles rouba você.' },
     presas: { nome: 'Colar de presas', desc: '+10% de chance de golpe crítico.' },
     escama: { nome: 'Escama no peito', desc: 'Cobras causam 25% menos, e o veneno dura menos.' },
-    apito: { nome: 'Apito de osso', desc: 'Acertar golpes enche a Sina 50% mais rápido.' },
+    apito: { nome: 'Apito de osso', desc: 'Acertar golpes enche a Chama 50% mais rápido.' },
     garra: { nome: 'Garra de osso', desc: '+6% de golpe crítico. Feita de osso e presa.' },
     concha: { nome: 'Concha do mangue', desc: '+5% de defesa. Casca de caranguejo amarrada no peito.' },
     engrenagem: { nome: 'Engrenagem dos antigos', desc: 'Magias voltam 20% mais rápido.' },
@@ -136,7 +136,7 @@
   // ---------- perícias: crescem com o uso ----------
   C.PERICIAS = {
     punho: ['Punhos', 'dano com as mãos'], porrete: ['Porretes e clavas', 'dano com porrete e clava'], lamina: ['Lâminas curtas', 'dano com faca e adaga'], espada: ['Espadas', 'dano com espada'],
-    machado: ['Machados', 'dano com machado'], lanca: ['Lanças', 'dano com lança'], arco: ['Arcos', 'dano com arco'], magia: ['Sina', 'força das magias'],
+    machado: ['Machados', 'dano com machado'], lanca: ['Lanças', 'dano com lança'], arco: ['Arcos', 'dano com arco'], magia: ['Chama', 'força das magias'],
     corpo: ['Corpo', 'vida máxima, cresce ao apanhar'], folego: ['Fôlego', 'vigor máximo, cresce ao esquivar'], pernas: ['Pernas', 'velocidade e pulo'], coleta: ['Coleta', 'chance de achar em dobro'], oficio: ['Ofício', 'libera receitas melhores'],
   };
   C.xpNivel = (n) => Math.round(10 + n * n * 9); // experiência para sair do nível n
@@ -313,7 +313,7 @@
     baixo: ['No ar, S com golpe acerta para baixo e quica.', 'No ar, arraste o botão de golpe para baixo: quica no alvo.'],
     forte: ['Segure K para o golpe carregado. Cada arma solta de um jeito: veja na mochila.', 'Segure o machado em brasa para o golpe carregado. Cada arma solta de um jeito: veja na mochila.'],
     comer: ['Q come a melhor coisa da mochila. A fome não espera.', 'A coxa de carne come a melhor coisa da mochila. A fome não espera.'],
-    magia: ['R solta a Brasa do Barro. Acertar golpes enche a Sina.', 'O botão de fogo solta a Brasa. Acertar golpes enche a Sina.'],
+    magia: ['R solta a Brasa do Barro. Acertar golpes enche a Chama.', 'O botão de fogo solta a Brasa. Acertar golpes enche a Chama.'],
     fogo: ['Descansar no fogo cura e guarda o caminho. Mas os bichos voltam.', 'Descansar no fogo cura. Mas os bichos voltam.'],
     caminhos: ['Quatro caminhos. Cada um tem seu dono, e você pode voltar.', 'Quatro caminhos. Cada um tem seu dono, e você pode voltar.'],
   };

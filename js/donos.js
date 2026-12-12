@@ -1,4 +1,4 @@
-/* SINA · os donos dos quatro caminhos. Cada um tem o seu jeito de lutar, três fases e memória do que você faz:
+/* FIRST · os donos dos quatro caminhos. Cada um tem o seu jeito de lutar, três fases e memória do que você faz:
    se você esquiva cedo, ele atrasa o golpe; se bate sem parar, ele devolve; se come ou carrega, ele castiga; se fica atrás, ele vira golpeando.
    Um golpe é uma função que roda quadro a quadro e devolve true quando termina. e.qf escolhe o desenho; e.aviso acende o aviso vermelho. */
 (function () {

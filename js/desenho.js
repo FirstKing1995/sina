@@ -1,4 +1,4 @@
-/* SINA · desenho. O mundo é pintado num quadro pequeno (320 px de altura) e ampliado sem borrar.
+/* FIRST · desenho. O mundo é pintado num quadro pequeno (320 px de altura) e ampliado sem borrar.
    Camadas: fundo pintado, árvores na névoa, árvores de perto, terra, enfeites, gente, frente, luz e números. */
 (function () {
   'use strict';

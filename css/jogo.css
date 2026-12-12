@@ -1,4 +1,4 @@
-/* SINA · estilo das telas, do HUD e dos controles. O mundo é desenhado no canvas; o texto fica aqui para ficar nítido.
+/* FIRST · estilo das telas, do HUD e dos controles. O mundo é desenhado no canvas; o texto fica aqui para ficar nítido.
    As molduras vêm de assets/ui (kit de madeira queimada e bronze). --b é a escala dos botões, --txt a do texto. */
 :root { --b: 1; --txt: 1; --alfa: .9; --ouro: #e9c47a; --claro: #efe6cc; --pele: #cfc9b4; --fraco: #a39c86; --brasa: #ff9a40; --fundo: #100b0d; --bronze: #8a6842;
   --sai: env(safe-area-inset-right, 0px); --sae: env(safe-area-inset-left, 0px); --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
@@ -234,3 +234,5 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 #n-img.nome { background: #000 url(../assets/cenas/nome_primeiro.webp) 50% 30% / cover; filter: none; transform: none; animation: nomeV 1.6s ease-out forwards, nomeR 7s ease-in-out 1.6s infinite; }
 @keyframes nomeV { 0% { filter: brightness(0); transform: scale(1.06); } 100% { filter: brightness(.82); transform: scale(1.03); } }
 @keyframes nomeR { 0%, 100% { filter: brightness(.82); transform: scale(1.03); } 50% { filter: brightness(.95) saturate(1.1); transform: scale(1.045); } }
+/* versão completa (anúncio com prêmio fica em js/recompensa.js) */
+.rc-completo { display: block; margin-top: 4px; font-size: .85em; color: var(--ouro, #f4c55a); text-align: center; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 2px #000; }

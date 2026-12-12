@@ -1,4 +1,4 @@
-/* SINA · o mundo em áreas. Grade de blocos de 16 px: 0 vazio, 1 terra, 2 galho (dá para atravessar por baixo), 3 espinho.
+/* FIRST · o mundo em áreas. Grade de blocos de 16 px: 0 vazio, 1 terra, 2 galho (dá para atravessar por baixo), 3 espinho.
    Cada área é montada por um construtor com semente fixa: o mapa é sempre o mesmo, e dá para voltar a qualquer lugar. */
 (function () {
   'use strict';

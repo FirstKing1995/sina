@@ -1,4 +1,4 @@
-/* SINA · a vida fora da luta: dia e noite, o sono junto do fogo, emboscadas, a humana perdida, a casa, os filhos e as noites de ataque. */
+/* FIRST · a vida fora da luta: dia e noite, o sono junto do fogo, emboscadas, a humana perdida, a casa, os filhos e as noites de ataque. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, T = F.T, K = J.k;

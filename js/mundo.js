@@ -1,4 +1,4 @@
-/* SINA · o mundo que se mexe com as mãos: árvores altas para escalar (com ninho lá em cima), terra fofa para cavar com a pá,
+/* FIRST · o mundo que se mexe com as mãos: árvores altas para escalar (com ninho lá em cima), terra fofa para cavar com a pá,
    veios de minério nos barrancos para a picareta, e tocha que se finca no chão. Tudo nasce igual em cada área (semente fixa). */
 (function () {
   'use strict';

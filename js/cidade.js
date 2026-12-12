@@ -1,4 +1,4 @@
-/* SINA · a vila cresce: poço, celeiro, casas, torres, arsenal e praça; famílias que chegam, pedidos, mercador e o cerco da cidade. */
+/* FIRST · a vila cresce: poço, celeiro, casas, torres, arsenal e praça; famílias que chegam, pedidos, mercador e o cerco da cidade. */
 (function () {
   'use strict';
   const J = window.Jogo, F = window.Fase, C = window.Dados, K = J.k, T = F.T;

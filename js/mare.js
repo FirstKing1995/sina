@@ -1,4 +1,4 @@
-/* SINA · a maré do Mangue: a água sobe e desce num ciclo de 80 segundos. Na maré alta o chão baixo
+/* FIRST · a maré do Mangue: a água sobe e desce num ciclo de 80 segundos. Na maré alta o chão baixo
    fica alagado e quem anda dentro da água vai devagar (menos quem já é Pescador, título da gente da maré).
    O Caboclo d'Água, quando chama os caranguejos, puxa a maré alta por alguns segundos (J.mareAlta). */
 (function () {
