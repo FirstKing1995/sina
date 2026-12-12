@@ -27,7 +27,7 @@
   // outros jogos do Brasa para o anúncio da casa (slug da imagem, nome, frase, endereço)
   var VITRINE = [
     ['gods', 'Gods', 'Você é Deus de um povo inteiro, da fogueira às cidades.', 'https://gods.obrasa.com.br/'],
-    ['sina', 'FIRST', 'O primeiro homem, uma floresta que morde e uma vila para levantar.', 'https://sina.obrasa.com.br/'],
+    ['sina', 'FIRST', 'O primeiro homem, uma floresta que morde e uma vila para levantar.', 'https://first.obrasa.com.br/'],
     ['carteado', 'Carteado', 'Mãos de pôquer, curingas e pontos que explodem.', 'https://carteado.obrasa.com.br/'],
     ['ultimaconexao', 'Última Conexão', 'O celular de uma morta e seis suspeitos.', 'https://ultimaconexao.obrasa.com.br/'],
     ['aura', 'Aura', 'Tabuleiro de luz e território.', 'https://aura.obrasa.com.br/'],
