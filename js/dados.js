@@ -288,7 +288,7 @@
     'Moldou um peito. Dois olhos. Um medo.',
     'Soprou. E foi embora sem dizer por quê.',
   ];
-  // a abertura em vídeo narrada: [entra, sai, fala], em segundos do vídeo (arte-ia/cenas/abertura2/montar.sh)
+  // a abertura em vídeo: [entra, sai, fala], em segundos do vídeo (arte-ia/cenas/abertura2/montar-livre.sh)
   C.NASCE_V = [
     [1.5, 7.2, 'Antes de haver nome para as coisas, havia a floresta.'],
     [9.4, 13.6, 'E alguém, que não quis ficar sozinho com ela,'],

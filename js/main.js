@@ -59,15 +59,15 @@
     nas = { t: 0, i: -1, part: [], fim: false };
     requestAnimationFrame(() => { if (nas.v) return; $('n-img').className = 'vai'; $('n-luz').className = 'vai'; });
     // a abertura em vídeo, quando existe: o barro sobe de verdade por trás do texto
-    // a abertura em vídeo, quando existe: sete cenas narradas, com a fala escrita no tempo da voz
+    // são sete cenas, com a fala escrita no tempo de cada uma
     $('n-img').innerHTML = ''; if (!semIntro && (window.CENAS || {}).abertura) {
-      const v = document.createElement('video'); v.src = 'assets/cenas/abertura.mp4?v=2'; v.playsInline = true; v.autoplay = true; v.className = 'n-video';
+      const v = document.createElement('video'); v.src = 'assets/cenas/abertura.mp4?v=3'; v.playsInline = true; v.autoplay = true; v.className = 'n-video';
       v.volume = window.Som ? Math.max(0, Math.min(1, Som.vol.efeitos)) : 1; $('n-img').append(v); $('n-img').className = 'vai video'; nas.v = v;
       v.onended = fimDoVideo; nas.iv = setInterval(legenda, 150);
       // sem permissão de tocar com som, toca mudo (a fala continua escrita)
       const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
-      // a música fica baixinha embaixo da narração e volta ao normal no fim do vídeo
-      if (window.Som && Som.MUS.primeiro) { nas.volM = nas.volM || Som.MUS.primeiro.vol; Som.MUS.primeiro.vol = 0.12; Som.musica('primeiro'); }
+      // a música conduz a abertura (a fala aparece escrita) e volta ao volume do menu no fim do vídeo
+      if (window.Som && Som.MUS.primeiro) { nas.volM = nas.volM || Som.MUS.primeiro.vol; Som.MUS.primeiro.vol = 0.36; Som.musica('primeiro'); }
     }
     if (semIntro === true) { nas.fim = true; pedeNome(); } else if (!nas.v) proximaLinha();
   }
@@ -142,7 +142,7 @@
     const c = CENAS[nome]; if (!c) { if (depois) depois(); return false; }
     const v = $('cena-v'), box = $('cena'); let fim = false; const acaba = () => { if (fim) return; fim = true; box.classList.remove('ver'); setTimeout(() => { box.hidden = true; v.pause(); v.removeAttribute('src'); v.load(); }, 500); if (window.Som) Som.musica(null); if (depois) depois(); };
     box.hidden = false; requestAnimationFrame(() => box.classList.add('ver')); $('cena-t').textContent = titulo || ''; $('cena-s').textContent = sub || ''; $('cena-t').parentElement.classList.remove('ver'); setTimeout(() => $('cena-t').parentElement.classList.add('ver'), 900);
-    v.src = 'assets/cenas/' + nome + '.mp4?v=1'; v.muted = true; v.playbackRate = c.vel || 1; const p = v.play(); if (p && p.catch) p.catch(acaba);
+    v.src = 'assets/cenas/' + nome + '.mp4?v=2'; v.muted = true; v.playbackRate = c.vel || 1; const p = v.play(); if (p && p.catch) p.catch(acaba);
     if (window.Som && c.mus) Som.musica(c.mus);
     v.onended = acaba; v.onerror = acaba; $('cena-pula').onclick = acaba; box.onpointerdown = (ev) => { if (ev.target === box || ev.target === v) { if (v.currentTime > 1.2) acaba(); } };
     return true;

@@ -137,15 +137,15 @@
   // ---------- músicas ----------
   // cada uma toca em dois aparelhos: perto do fim do laço o segundo entra no ponto certo e cruza com o primeiro, sem buraco
   const MUS = {
-    floresta: { vol: 0.34, laco: [9.262, 164.718], entra: 3, sai: 2 }, calma: { vol: 0.4, laco: [6.117, 77.137], entra: 2.2, sai: 2 },
-    batalha: { vol: 0.42, laco: [4.209, 136.746], entra: 0.6, sai: 2.4, recomeca: 12 },
-    // as novas: uma por caminho, a vila de dia e o cerco à noite (laço no arquivo inteiro, cruzando no fim)
-    serra: { vol: 0.34, laco: [1, 190.6], entra: 3, sai: 2.5 }, alagado: { vol: 0.34, laco: [1, 181.4], entra: 3, sai: 2.5 }, enterrados: { vol: 0.36, laco: [1, 172.3], entra: 3, sai: 2.5 },
-    rio: { vol: 0.36, laco: [1, 131.1], entra: 2.5, sai: 2.5 }, minas: { vol: 0.36, laco: [1, 208.3], entra: 3, sai: 2.5 }, forno: { vol: 0.36, laco: [1, 222.6], entra: 3, sai: 2.5 }, ruinas: { vol: 0.36, laco: [1, 216.9], entra: 3, sai: 2.5 }, mangue: { vol: 0.36, laco: [1, 225.1], entra: 3, sai: 2.5 }, fortim: { vol: 0.36, laco: [1, 190.5], entra: 3, sai: 2.5 }, primeiro: { vol: 0.42, laco: [0, 187.6], entra: 2, sai: 3 }, cerco: { vol: 0.42, laco: [1, 173.3], entra: 0.8, sai: 2.4, recomeca: 12 }, chefao: { vol: 0.5, laco: [3.868, 162.189], entra: 0.4, sai: 2.5, recomeca: 0 },
+    floresta: { vol: 0.34, laco: [1, 227.9], entra: 3, sai: 2 }, calma: { vol: 0.4, laco: [0.2, 93.837], entra: 2.2, sai: 2 },
+    batalha: { vol: 0.42, laco: [1, 109.0], entra: 0.6, sai: 2.4, recomeca: 12 },
+    // todas CC0 (CREDITOS.md), preparadas por tools/sons-cc0.py, que também calcula os laços
+    serra: { vol: 0.34, laco: [0.2, 88.611], entra: 3, sai: 2.5 }, alagado: { vol: 0.34, laco: [0.2, 90.862], entra: 3, sai: 2.5 }, enterrados: { vol: 0.36, laco: [0.2, 197.8], entra: 3, sai: 2.5 },
+    rio: { vol: 0.36, laco: [1, 86.33], entra: 2.5, sai: 2.5 }, minas: { vol: 0.36, laco: [0.2, 128.903], entra: 3, sai: 2.5 }, forno: { vol: 0.36, laco: [0.2, 120.797], entra: 3, sai: 2.5 }, ruinas: { vol: 0.36, laco: [0.2, 102.615], entra: 3, sai: 2.5 }, mangue: { vol: 0.36, laco: [0.2, 203.247], entra: 3, sai: 2.5 }, fortim: { vol: 0.36, laco: [0.2, 197.8], entra: 3, sai: 2.5 }, primeiro: { vol: 0.42, laco: [0.2, 152.716], entra: 2, sai: 3 }, cerco: { vol: 0.42, laco: [0.2, 197.8], entra: 0.8, sai: 2.4, recomeca: 12 }, chefao: { vol: 0.5, laco: [1, 124.429], entra: 0.4, sai: 2.5, recomeca: 0 },
   };
   const CRUZA = 1.1;
   // o arquivo fica na memória (uns 2 MB): os dois aparelhos usam o mesmo, e pular de ponto não depende da rede
-  function baixa(m, n) { const u = 'som/musica/sina-' + (m.arq || n) + '.mp3?v=1'; m.baixando = fetch(u).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => { m.url = URL.createObjectURL(b); }).catch(() => { m.url = u; }).then(() => { m.A = aparelho(m); m.g = 0; if (m.quer && !document.hidden) toca(m, m.A); }); }
+  function baixa(m, n) { const u = 'som/musica/sina-' + (m.arq || n) + '.mp3?v=2'; m.baixando = fetch(u).then((r) => { if (!r.ok) throw 0; return r.blob(); }).then((b) => { m.url = URL.createObjectURL(b); }).catch(() => { m.url = u; }).then(() => { m.A = aparelho(m); m.g = 0; if (m.quer && !document.hidden) toca(m, m.A); }); }
   function aparelho(m) { const el = new Audio(m.url); el.preload = 'auto'; el.volume = 0; return el; }
   function toca(m, el) { const p = el.play(); if (p && p.catch) p.catch(() => { m.falhou = performance.now(); }); }
   S.musica = function (nome) {

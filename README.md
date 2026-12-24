@@ -82,7 +82,8 @@ Arte: herói do PixelLab, roupas, monstros, fundos e enfeites pintados no Gemini
 
 - `js/mundo.js`: árvores altas para escalar (manche para cima ou Usar), com ninho e itens lá em cima; terra fofa para a pá; veios de ferro e prata nos barrancos para a picareta; tocha fincada no chão (tecla B ou mochila).
 - Coleta ao passar agora agacha rápido e pega (animação curta, sem parar o herói).
-- Sons reais CC0 em `som/natureza` (créditos em `../referencias/sons/CREDITOS.md`); músicas novas do Suno por caminho, vila de dia, cerco e abertura.
+- Sons reais CC0 em `som/natureza` (créditos em `../referencias/sons/CREDITOS.md`); músicas CC0 por caminho, vila de dia, cerco e abertura desde a 0.51.0 (origem de tudo em `CREDITOS.md`).
+- Publicar: `node tools/versao.mjs X.Y.Z` (na pasta `sina`), commit no ramo `lateral`, `git -C ../site merge --ff-only lateral` e push.
 - Cenas em vídeo (Gemini) em `assets/cenas`, listadas em `cenas.js`: abertura (atrás do texto do nascimento), floresta (fundo da tela inicial) e serra (primeira chegada).
 
 ## Créditos de terceiros
