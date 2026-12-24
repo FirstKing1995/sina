@@ -4,3 +4,19 @@ node_modules
 wrangler.jsonc
 .assetsignore
 *.md
+# versões antigas e artes que só elas usam (Pinterest, LPC CC-BY-SA, SpriteCook): ficam no repositório, fora da publicação
+2d-v1
+2d-v2
+antigo
+cima
+tools
+assets/telas
+assets/herois
+assets/spr
+assets/ic
+assets/vfx
+som/musica/another-august.mp3
+som/musica/batalha.mp3
+som/musica/happy-lullaby.mp3
+som/musica/november-snow.mp3
+som/musica/town-theme.mp3

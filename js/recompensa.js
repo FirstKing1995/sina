@@ -89,6 +89,7 @@
     if (ADSENSE_TESTE) s.setAttribute('data-adbreak-test', 'on');
     document.head.appendChild(s);
     window.adsbygoogle = window.adsbygoogle || [];
+    window.adsbygoogle.requestNonPersonalizedAds = 1; // jogos: anúncio não personalizado para todos (ECA Digital)
     window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
     window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
     google = true;
@@ -161,7 +162,7 @@
       if (mostraCompleto) { v = proprio || ['', '', '', '', '', '#e2a72e']; cor = v[5]; }
       var midia = v[4]
         ? '<img class="rc-capa" alt="" src="' + esc(VID + v[4] + '.jpg') + '"><video playsinline autoplay preload="auto" poster="' + esc(VID + v[4] + '.jpg') + '" src="' + esc(VID + v[4] + '.mp4') + '"></video>'
-        : '<img class="rc-capa" alt="" src="' + esc(IMG + v[0] + '/banner.webp') + '" onerror="this.style.opacity=0">';
+        : '<img class="rc-capa" alt="" src="' + esc(IMG + v[0] + '/banner.webp') + '">';
       var botoes = '<a class="rc-b rc-jogar" target="_blank" rel="noopener" href="' + esc(link) + '">' + esc(chama) + '</a>' +
         '<button class="rc-b rc-premio" data-ok disabled>Aguarde ' + CASA_SEG + ' s</button><button class="rc-b rc-sair" data-x>Desistir do prêmio</button>';
       var veu = document.createElement('div'); veu.className = 'rc-veu'; veu.setAttribute('role', 'dialog'); veu.setAttribute('aria-modal', 'true'); veu.setAttribute('aria-label', 'Anúncio do Brasa: ' + titulo);
@@ -171,6 +172,7 @@
         '</div><div class="rc-base"><div class="rc-texto"><h2>' + esc(titulo) + '</h2><p>' + esc(frase) + '</p></div>' + botoes + '</div>' +
         '<div class="rc-painel"><span class="rc-chip" style="align-self:flex-start">Anúncio do Brasa</span><h2>' + esc(titulo) + '</h2><p>' + esc(frase) + '</p>' + botoes + '</div>';
       document.body.appendChild(veu);
+      veu.querySelector('.rc-capa').onerror = function () { this.style.opacity = 0; }; // por código: a CSP não deixa no HTML
       // o vídeo tenta tocar com som (veio de um toque); se o navegador não deixar, toca mudo e oferece o som
       var vid = veu.querySelector('video'), somBt = veu.querySelector('.rc-som');
       if (vid) {

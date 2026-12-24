@@ -236,3 +236,7 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 @keyframes nomeR { 0%, 100% { filter: brightness(.82); transform: scale(1.03); } 50% { filter: brightness(.95) saturate(1.1); transform: scale(1.045); } }
 /* versão completa (anúncio com prêmio fica em js/recompensa.js) */
 .rc-completo { display: block; margin-top: 4px; font-size: .85em; color: var(--ouro, #f4c55a); text-align: center; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 2px #000; }
+
+/* termos e privacidade no canto do título */
+#titulo-pe { position: absolute !important; right: 14px; bottom: 6px; margin: 0; display: flex; gap: 14px; font-size: 13px; }
+#titulo-pe a { color: #c8c4b0; opacity: .8; text-underline-offset: 3px; padding: 6px 0; }
