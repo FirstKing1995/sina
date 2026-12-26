@@ -317,6 +317,12 @@
     fogo: ['Descansar no fogo cura e guarda o caminho. Mas os bichos voltam.', 'Descansar no fogo cura. Mas os bichos voltam.'],
     caminhos: ['Quatro caminhos. Cada um tem seu dono, e você pode voltar.', 'Quatro caminhos. Cada um tem seu dono, e você pode voltar.'],
   };
+  // as mesmas dicas para quem joga no controle
+  C.DICAS_PAD = {
+    combo2: 'X, X e RT: um final de combo diferente para cada arma. RT no ar: mergulho.', andar: 'O analógico esquerdo anda. A pula: segure para ir mais alto.', colher: 'Y colhe o que brilha: galhos, pedras, folhas, fibras.',
+    criar: 'Já dá para fazer um porrete: aperte Menu e vá até Criar com RB.', golpe: 'X golpeia. Três seguidos fazem o combo. B esquiva.', baixo: 'No ar, analógico para baixo com X: acerta para baixo e quica.',
+    forte: 'Segure RT para o golpe carregado. Cada arma solta de um jeito: veja na mochila.', comer: 'LT come a melhor coisa da mochila. A fome não espera.', magia: 'RB solta a Brasa do Barro. Acertar golpes enche a Chama.',
+  };
   // os donos dos caminhos batem mais forte e cambaleiam menos que os bichos comuns
   for (const k in C.TIPOS) { const t = C.TIPOS[k]; if (t.chefe && !t.duro) { t.duro = 1; t.dano = Math.round(t.dano * 1.25); t.firme = Math.round(t.firme * 1.3); } }
   // cada área dá o material da sua roupa

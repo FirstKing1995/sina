@@ -98,7 +98,7 @@
       if (sobe) { h.passoE = (h.passoE || 0) + dt; if (h.passoE > 0.28) { h.passoE = 0; som('madeira', 0.12, 1.6 + Math.random() * 0.3); if (Math.random() < 0.5) fx({ tipo: 'folha', x: h.x + rnd(-6, 6), y: h.y - 40, vx: rnd(-20, 20), vy: rnd(10, 40), grav: 120, vida: 1, max: 1, cor: '#3e6a4c', tam: 2 }); } }
       h.andou += Math.abs(sobe) * 96 * dt;
       if (h.y <= a.y1 + 2) { h.y = a.y1; h.estado = 'livre'; h.t = 0; h.noChao = true; h.x = a.x + (a.corda ? a.lado * 16 : h.dir * 10); J.treina('pernas', 3); som('pano', 0.4, 1.4); }
-      else if (h.y >= a.y0) { h.y = a.y0; h.estado = 'livre'; h.t = 0; }
+      else if (h.y >= a.y0) { h.y = a.y0; if (sobe > 0) { h.estado = 'livre'; h.t = 0; } } // no pé da corda, só solta quem desce: agarrar com o botão segura
       if (J.ja.pula > 0) { J.ja.pula = 0; h.estado = 'livre'; h.t = 0; h.vy = -320; h.vx = (e.esq ? -1 : e.dir ? 1 : -h.dir) * 170; h.dir = Math.sign(h.vx); h.noChao = false; }
       if (h.ferido) { h.estado = 'livre'; }
       return true;

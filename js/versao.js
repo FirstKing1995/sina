@@ -2,7 +2,7 @@
    com os arquivos novos. A conferência é só ao abrir, nunca no meio da partida. */
 (function () {
   'use strict';
-  var VERSAO = '0.51.0';
+  var VERSAO = '0.52.0';
   window.VERSAO = VERSAO;
   function conferir() {
     fetch('versao.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {

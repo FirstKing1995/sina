@@ -10,7 +10,7 @@
   const cam = (D.cam = { x: 0, y: 0, olha: 0 });
   let tempo = 0, noiteK = 0;
   const img = {}; // nome -> imagem
-  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=0.51.0' + (n ? '&t=' + n : ''); });
+  const carregaImg = (src, n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { if ((n || 0) < 3) setTimeout(() => carregaImg(src, (n || 0) + 1).then(ok), 700); else { console.warn('faltou', src); ok(null); } }; i.src = src + '?v=0.52.0' + (n ? '&t=' + n : ''); });
 
   D.iniciar = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -424,7 +424,7 @@
       case 'morto': return ['morte', Math.min(11, Math.floor(h.t * 10))];
       case 'dor': return ['dor', Math.min(7, Math.floor(h.t * 24))];
       case 'colhe': return ['colher', Math.min(7, Math.floor(h.t * (h.rapido ? 36 : 20)))];
-      case 'escala': return ['subir', h.andou < 1 ? 1 : 1 + (Math.floor(h.andou / 7) % 7)];
+      case 'escala': return ['subir', Math.floor(h.andou / 7) % 7];
       case 'arremate': { const i = h.arr ? Math.max(0, h.arr.i) : 0, A = h.arr && h.arr.A, k2 = A ? (h.t - i * A.int) / A.int : 0, an = ['golpe1', 'golpe2', 'golpe3'][i % 3]; return [an, k2 < 0.4 ? { golpe1: 5, golpe2: 3, golpe3: 4 }[an] : { golpe1: 7, golpe2: 5, golpe3: 7 }[an]]; }
       case 'mergulho': return ['baixo', 0];
       case 'assina': return h.t < 0.45 ? ['magia', Math.min(7, Math.floor(h.t / 0.45 * 8))] : ['golpe3', 7];

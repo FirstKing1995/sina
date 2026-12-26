@@ -99,7 +99,7 @@
     $('n-ndesc').textContent = C.NIVEIS[nivel].desc;
   }
   // a tela do nome: o herói olhando para quem joga, sério, com os olhos acesos
-  function pedeNome() { $('n-img').innerHTML = ''; $('n-img').className = 'nome'; $('n-luz').className = ''; montaNiveis(); $('n-texto').textContent = ''; $('n-pede').hidden = false; $('n-nome').value = ''; if (!toque) $('n-nome').focus(); }
+  function pedeNome() { $('n-img').innerHTML = ''; $('n-img').className = 'nome'; $('n-luz').className = ''; montaNiveis(); $('n-texto').textContent = ''; $('n-pede').hidden = false; $('n-nome').value = ''; if (!toque && !UI.pad.usando) $('n-nome').focus(); }
   function daNome() {
     const n = $('n-nome').value.trim().slice(0, 16); if (!n) { $('n-nome').classList.add('falta'); $('n-nome').focus(); return; }
     try { localStorage.setItem('sina_intro', '1'); } catch (e) { /* nada */ }
@@ -179,7 +179,7 @@
   const fila = [];
   function conquista(tit, txt, cor) { fila.push([tit, txt, cor]); if (fila.length === 1) mostraConquista(); }
   function mostraConquista() { if (!fila.length) return; const [a, b, c] = fila[0], e = $('conquista'); e.innerHTML = ''; e.append(el('b', '', a), el('span', '', b)); e.style.borderColor = c || '#c9a45a'; e.classList.add('ver'); setTimeout(() => { e.classList.remove('ver'); setTimeout(() => { fila.shift(); mostraConquista(); }, 500); }, 4600); }
-  function dica(id, dur) { const s = J.save; if (s.dicas[id]) return; s.dicas[id] = 1; sussurra(C.DICAS[id][toque ? 1 : 0], dur || 6); }
+  function dica(id, dur) { const s = J.save; if (s.dicas[id]) return; s.dicas[id] = 1; sussurra((UI.pad.usando && C.DICAS_PAD[id]) || C.DICAS[id][toque ? 1 : 0], dur || 6); }
   // o que entrou na mochila: uma pilha à esquerda que soma repetidos
   const pego = {};
   function pegou(m, q) {
@@ -413,7 +413,7 @@
     if (id >= 3) for (const t in C.TAREFAS) { const at = (p.tarefa || 'juntar') === t, b = botao(C.TAREFAS[t][0] + (at ? ' (agora)' : ''), () => { p.tarefa = t; J.salvar(); abreFilho(p); }, at ? 'ir' : ''); b.title = C.TAREFAS[t][1]; c.append(b, el('p', 'nota', C.TAREFAS[t][1])); }
   }
   let batizar = false;
-  function abreBatiza() { batizar = false; modo = 'batiza'; mostra('batiza'); $('bt-nome').value = ''; if (!toque) $('bt-nome').focus(); som('raro', 0.8); }
+  function abreBatiza() { batizar = false; modo = 'batiza'; mostra('batiza'); $('bt-nome').value = ''; if (!toque && !UI.pad.usando) $('bt-nome').focus(); som('raro', 0.8); }
   function batiza() { const n = $('bt-nome').value.trim().slice(0, 16); if (!n) { $('bt-nome').focus(); return; } $('bt-nome').blur(); J.nasceFilho(n); voltar(); conquista(n + ' nasceu', 'Em cinco dias já poderá continuar você. Até lá, proteja o lar.', '#e8b0a0'); }
 
   // ---------- menu: criar, mochila, perícias, títulos, opções ----------
@@ -458,7 +458,7 @@
   let hudT = 0;
   function atualizaMochila() { const s = J.save; $('h-dir').firstElementChild.classList.toggle('novo', C.RECEITAS.some((r) => r.tipo && r.tipo !== 'item' && J.pode(r) && !J.jaTem(r))); void s; }
   function vesteRetrato() { const c = $('retrato-c'), q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, 34, 34); const im = D.img['h_' + J.save.roupa]; if (im) q.drawImage(im, 26, 12, 44, 44, -2, 0, 44, 44); montaMagias(); atualizaMochila(); }
-  function montaMagias() { const m = $('h-magias'); m.innerHTML = ''; const s = J.save; [s.magias[0], s.magia2].forEach((id, i) => { if (!id) return; const d = el('div', 'mg'); d.style.setProperty('--cor', C.MAGIAS[id].cor); d.append(UI.ico(id), el('b', '', i ? 'F' : 'R'), el('s')); d.dataset.id = id; m.append(d); }); UI.zeraToque(); $('b-sina').hidden = !s.magias.length; }
+  function montaMagias() { const m = $('h-magias'); m.innerHTML = ''; const s = J.save; [s.magias[0], s.magia2].forEach((id, i) => { if (!id) return; const d = el('div', 'mg'); d.style.setProperty('--cor', C.MAGIAS[id].cor); d.append(UI.ico(id), (UI.pad.usando ? UI.pad.tecla(i ? 'LB' : 'RB') : el('b', '', i ? 'F' : 'R')), el('s')); d.dataset.id = id; m.append(d); }); UI.zeraToque(); $('b-sina').hidden = !s.magias.length; }
   const icUsar = (p) => (p.tipo === 'coleta' && p.o.m !== 'madeira' ? UI.item(p.o.m, 34) : UI.ico({ coleta: 'machado', fogo: 'fogueira', porta: 'sair', bau: 'bau', casa: 'casa', circulo: 'olho', pesca: 'gota', preso: 'cadeado', solta: 'cadeado', levanta: 'vida', fala: 'vida', morador: 'familia', crianca: 'familia', escalar: 'pula', cavar: 'cesto', minerar: 'machado', romper: 'machado', poco: 'gota', celeiro: 'fome', mercador: 'troca', varal: 'comer', horta: 'cesto', filhote: 'comer' }[p.tipo] || 'mao'));
   let vistas = '';
   function hud(dt) {
@@ -484,7 +484,7 @@
     let p = modo === 'jogo' && h.estado === 'livre' && !acorda ? J.perto() : null; const u = $('usar');
     // colher ao passar: só o que é de mão, e só em paz
     if (p && p.tipo === 'coleta' && p.o.m !== 'madeira' && UI.pref.coleta && Math.abs(p.o.x - h.x) < 20 && h.noChao && !J.emb && !J.raid && !J.inimigos.some((e) => e.vivo && e.estado !== 'vaga' && Math.abs(e.x - h.x) < 260)) { J.colher(p.o, true); p = null; }
-    if (p) { u.hidden = false; u.classList.toggle('chama', ['bau', 'escalar', 'cavar', 'minerar', 'filhote', 'circulo', 'preso', 'solta', 'levanta', 'fogo'].includes(p.tipo)); const t = rotulo(p); if (u.dataset.t !== t) { u.dataset.t = t; u.innerHTML = ''; const i = icUsar(p); u.append(i); if (!toque) u.append(el('b', '', 'E')); u.append(el('span', '', t)); u.classList.remove('surge'); void u.offsetWidth; u.classList.add('surge'); } } else u.hidden = true;
+    if (p) { u.hidden = false; u.classList.toggle('chama', ['bau', 'escalar', 'cavar', 'minerar', 'filhote', 'circulo', 'preso', 'solta', 'levanta', 'fogo'].includes(p.tipo)); const t = rotulo(p); if (u.dataset.t !== t) { u.dataset.t = t; u.innerHTML = ''; const i = icUsar(p); u.append(i); if (UI.pad.usando) u.append(UI.pad.tecla('Y')); else if (!toque) u.append(el('b', '', 'E')); u.append(el('span', '', t)); u.classList.remove('surge'); void u.offsetWidth; u.classList.add('surge'); } } else u.hidden = true;
   }
 
   // ---------- teclado e mouse ----------
@@ -532,26 +532,41 @@
   menu = UI.criarMenu({ som, sussurra, voltar, titulo, montaMagias, nomeArea, pintaMapa, retratoBicho, toque, editaToque: () => { modo = 'jogo'; mostra(null); modo = 'edita'; dedos.edita(); } });
 
   // ---------- controle (gamepad) ----------
-  const antesPad = {}; let padUsado = false;
-  function controle() {
-    const pad = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((q) => q && q.connected); if (!pad) return;
-    const bt = (i) => !!(pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.5)), ax = pad.axes[0] || 0, ay = pad.axes[1] || 0, novo = {};
-    for (let i = 0; i < 16; i++) { const v = bt(i); novo[i] = v && !antesPad[i]; antesPad[i] = v; }
-    const ativo = Math.abs(ax) > 0.35 || Math.abs(ay) > 0.5 || pad.buttons.some((q) => q.pressed);
-    if (window.Som && pad.buttons.some((b) => b.pressed)) Som.ligar();
-    if (modo === 'jogo') {
-      if (!ativo && padUsado) { padUsado = false; solta(); }
-      if (!ativo) return;
-      padUsado = true;
-      J.ent.esq = ax < -0.35 || bt(14) ? 1 : 0; J.ent.dir = ax > 0.35 || bt(15) ? 1 : 0; J.ent.cima = ay < -0.5 || bt(12) ? 1 : 0; J.ent.baixo = ay > 0.5 || bt(13) ? 1 : 0;
-      J.ent.pula = bt(0) ? 1 : 0; J.ent.forte = bt(7) ? 1 : 0; J.ent.golpe = bt(2) ? 1 : 0;
-      for (const [i, a] of [[0, 'pula'], [2, 'golpe'], [1, 'rola'], [5, 'magia1'], [4, 'magia2'], [6, 'come']]) if (novo[i]) J.aperta(a);
-      if (novo[3]) usar(); if (novo[8]) J.proximaArma(); if (novo[9] && !acorda) abreMenu();
-    } else if ((modo === 'menu' || modo === 'fogo') && (novo[1] || novo[9])) voltar();
-    else if (modo === 'menu' && (novo[4] || novo[5])) { const l = menu.abas.map((x) => x[0]).filter((x) => x !== 'lar' || J.save.lar), k = l.indexOf(menu.aba); UI.aba(l[(k + (novo[5] ? 1 : l.length - 1)) % l.length]); }
-    if (sono && (novo[0] || novo[1])) pulaSono = true;
-    else if (modo === 'nasce' && novo[0]) proximaLinha();
-    else if ((modo === 'titulo' || modo === 'morte') && novo[0]) { const b = document.querySelector('#' + modo + ' button.ir'); if (b) b.click(); }
+  // os menus ficam em js/pad.js; aqui, andar, lutar e os atalhos do mundo
+  const PD = UI.pad; let padUsado = false, vidaPad = null, nasSegura = 0;
+  const trocaAba = (d) => { const l = menu.abas.map((x) => x[0]).filter((x) => x !== 'lar' || J.save.lar), k = l.indexOf(menu.aba); UI.aba(l[(k + d + l.length) % l.length]); };
+  function empunhaVizinha(d) { const l = C.ORDEM_ARMAS.filter((a) => J.save.armas.includes(a)), k = l.indexOf(J.save.arma); if (l.length > 1) { J.empunhar(l[(k + d + l.length) % l.length]); UI.vibra(8); } }
+  PD.criar({
+    som, aba: trocaAba,
+    volta: (tela, start) => { if (tela === 'menu' || tela === 'fogo') voltar(); else if (tela === 'nasce' && !start) titulo(); else if (start) { const b = document.querySelector('#' + tela + ' button.ir'); if (b) b.click(); } },
+    sumiu: () => { solta(); if (modo === 'jogo' && !acorda && !sono && J.heroi && J.heroi.estado !== 'morto') { abreMenu('opcoes'); sussurra('O controle desligou.', 4); } },
+    mudou: () => { vistas = ''; $('usar').dataset.t = ''; },
+  });
+  function controle(dt) {
+    if (!PD.ler()) return;
+    const bt = PD.bt, novo = PD.novo, ax = PD.lx, ay = PD.ly;
+    if (window.Som && PD.ativo) Som.ligar();
+    if (!$('cena').hidden) { PD.limpa(); if (novo[0] || novo[1] || novo[9]) $('cena-pula').click(); return; }
+    if (sono) { if (novo[0] || novo[1] || novo[9]) pulaSono = true; return; }
+    if (modo === 'nasce' && $('n-pede').hidden) { PD.limpa(); if (novo[0]) proximaLinha(); nasSegura = bt[1] ? nasSegura + dt : 0; if (novo[9] || nasSegura > 0.6) { nasSegura = 0; if (nas && nas.v) fimDoVideo(); else if (nas && !nas.fim) { nas.i = C.NASCE.length; proximaLinha(); } } return; }
+    if (modo !== 'jogo') { if (padUsado) { padUsado = false; solta(); J.miraDedo = null; } PD.menus(dt); return; }
+    PD.limpa();
+    // apanhou: o controle treme com o tamanho do golpe
+    { const h = J.heroi; if (h) { if (vidaPad != null && h.hp < vidaPad - 0.5) PD.vibra(Math.min(1, 0.35 + (vidaPad - h.hp) / h.ficha.vida * 2), 180); vidaPad = h.hp; } }
+    if (!PD.ativo) { if (padUsado) { padUsado = false; solta(); J.miraDedo = null; } return; }
+    if (!PD.usando) return; padUsado = true;
+    const dp = !!UI.pref.dpad; // opção: o direcional também anda (e as armas trocam só no clique do analógico direito)
+    J.ent.esq = ax < -0.35 || (dp && bt[14]) ? 1 : 0; J.ent.dir = ax > 0.35 || (dp && bt[15]) ? 1 : 0; J.ent.cima = ay < -0.5 || (dp && bt[12]) ? 1 : 0; J.ent.baixo = ay > 0.5 || (dp && bt[13]) ? 1 : 0;
+    J.ent.pula = bt[0] ? 1 : 0; J.ent.forte = bt[7] ? 1 : 0; J.ent.golpe = bt[2] ? 1 : 0;
+    // o analógico direito mira: vira o corpo, golpeia para cima ou para baixo e dá o ângulo da flecha
+    J.miraDedo = Math.hypot(PD.rx, PD.ry) > 0.45 ? { a: Math.atan2(PD.ry, PD.rx), d: 60 } : null;
+    if (!acorda) {
+      if (novo[9]) { abreMenu(); return; } if (novo[8]) { abreMenu('mapa'); return; }
+      if (novo[3]) { usar(); if (modo !== 'jogo') return; }
+      if (novo[11]) J.proximaArma(); if (novo[10]) J.tocha();
+      if (!dp) { if (novo[14]) empunhaVizinha(-1); if (novo[15]) empunhaVizinha(1); if (novo[12]) J.tocha(); if (novo[13]) J.fincaTocha(); }
+    }
+    for (const [i, a] of [[0, 'pula'], [2, 'golpe'], [1, 'rola'], [5, 'magia1'], [4, 'magia2'], [6, 'come']]) if (novo[i]) J.aperta(a);
   }
 
   // ---------- nascimento: partículas de barro e luz ----------
@@ -601,7 +616,7 @@
   // ---------- laço ----------
   let antes = performance.now();
   function quadro(dt) {
-    controle();
+    controle(dt);
     if (modo === 'nasce') passoNasce(dt); else if (modo === 'titulo' || modo === 'carga') passoTitulo(dt);
     if (J.heroi && ['jogo', 'menu', 'fogo', 'morte', 'batiza', 'edita'].includes(modo)) {
       if (modo === 'jogo' || modo === 'morte') { if (modo === 'jogo') { passoAcorda(dt); passoDormir(dt); if (batizar && !sono && J.heroi.estado === 'livre') abreBatiza(); } if (!viajando) J.passo(dt); }

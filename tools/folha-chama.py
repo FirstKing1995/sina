@@ -16,7 +16,7 @@ from scipy import ndimage
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 ANIM = RAIZ / "arte-pixel" / "chama" / "anim"
-import os
+import os, multiprocessing
 SAIDA = Path(os.environ.get("SAIDA_CHAMA", RAIZ / "lateral" / "assets" / "barro"))
 Q, COLS = 100, 10
 
@@ -39,7 +39,7 @@ ANIMS = [
     ("dormir", "dormir", list(range(8))),
     ("nascer", "nascer", list(range(12))),
     ("cavar", "cavar", list(range(8))),
-    ("subir", "subir", list(range(8))),
+    ("subir", "../subir2", list(range(7)))   # 26/12: refeita sem corda (tools/subir-poses.py),
 ]
 LIMPA = {"golpe1", "golpe1b", "golpe2", "golpe3", "cima", "dor", "baixo"}
 
@@ -115,59 +115,33 @@ def suaviza(ol):
     return o
 
 
-# roupas: cor do material, quanto cobre ("tunica" = do pescoço à coxa, "cheia" = tudo abaixo do pescoço), mistura, textura
-ROUPAS = {
-    "couro": ((118, 74, 42), "tunica", 0.85, "costura"),
-    "folhas": ((84, 128, 44), "tunica", 0.85, "folha"),
-    "osso": ((226, 214, 186), "peito", 0.9, "costela"),
-    "pele": ((166, 118, 66), "tunica", 0.85, "pelo"),
-    "prata": ((150, 190, 222), "cheia", 0.92, "placa"),
-    "peles": ((204, 172, 116), "tunica", 0.85, "pelo"),
-    "casca": ((142, 86, 44), "tunica", 0.85, "casca"),
-    "ferro": ((132, 132, 136), "cheia", 0.92, "placa"),
-    "caco": ((216, 140, 84), "peito", 0.88, "caco"),
-    "placas": ((120, 170, 210), "cheia", 0.95, "placa"),
-}
+# as roupas são costuradas por tools/roupas-chama.py (fora do repositório do jogo, junto da arte), presas às juntas de cada quadro
+import importlib.util, sys
+_s = importlib.util.spec_from_file_location("roupas_chama", RAIZ / "tools" / "roupas-chama.py"); RC = importlib.util.module_from_spec(_s); sys.modules["roupas_chama"] = RC; _s.loader.exec_module(RC)
+ROUPAS = RC.ROUPAS
+# quadros em que o arco de fogo confundiu a marcação: usa as juntas do vizinho
+VIZINHO = {("golpe1b", 6): 7}
 
 
-def textura(tipo, x, y):
-    h = (x * 73856093 ^ y * 19349663) & 1023
-    if tipo == "placa": return 1.22 if y % 6 == 0 else 0.82 if y % 6 == 1 else 1.0
-    if tipo == "costura": return 0.75 if (x + y) % 9 == 0 else 1.0
-    if tipo == "folha": return 1.25 if h < 180 else 0.8 if h > 900 else 1.0
-    if tipo == "costela": return 0.62 if y % 4 == 0 else 1.08
-    if tipo == "pelo": return 1.18 if (x * 3 + y) % 5 == 0 else 0.9 if h > 800 else 1.0
-    if tipo == "casca": return 0.7 if x % 4 == 0 or h > 950 else 1.05
-    if tipo == "caco": return 1.3 if (x + 2 * y) % 7 == 0 else 0.85 if (2 * x - y) % 9 == 0 else 1.0
-    return 1.0
+def juntas(pasta, ids):
+    if pasta == "../subir2": g = dict(enumerate(json.loads((RAIZ / "arte-pixel" / "chama" / "subir2" / "poses.json").read_text())))
+    else: g = {int(k): v for k, v in json.loads((RAIZ / "arte-pixel" / "chama" / "esqueleto" / f"{pasta}.json").read_text()).items()}
+    out = []
+    for i in ids:
+        i = VIZINHO.get((pasta, i), i)
+        if i in g: out.append(RC.ponto(g[i])); continue
+        a, b = max(k for k in g if k < i), min(k for k in g if k > i); w = (i - a) / (b - a); pa, pb = RC.ponto(g[a]), RC.ponto(g[b]); out.append({n: pa[n] * (1 - w) + pb[n] * w for n in pa})
+    return out
 
 
-def veste(a, roupa):
-    cor, cobre, mix, tex = ROUPAS[roupa]
-    a = a.copy(); al, fogo, corpo = mascaras(a); cy, _ = np.nonzero(corpo)
-    if not len(cy): return a
-    top, base = cy.min(), cy.max(); pesc = top + 13
-    r, g, b = (a[..., i].astype(int) for i in range(3))
-    escuro = (r + g + b) < 60   # contorno fica
-    calca = al & (b > r) & (b > 50)
-    ys = np.arange(a.shape[0])[:, None]
-    if cobre == "cheia": area = corpo & (ys >= pesc)
-    elif cobre == "peito": area = corpo & (ys >= pesc) & (ys < pesc + (base - pesc) * 0.42)
-    else: area = (corpo & (ys >= pesc) & (ys < pesc + (base - pesc) * 0.62)) | calca
-    if cobre == "cheia":   # armadura cobre as rachaduras do corpo (o cabelo e os olhos ficam)
-        area |= fogo & (ys >= pesc + 2)
-    area &= ~escuro
-    lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255.0
-    lum = np.clip(lum * 2.3 + 0.22, 0, 1.3)
-    c = np.array(cor, float)
-    yy, xx = np.nonzero(area)
-    for y, x in zip(yy, xx):
-        t = textura(tex, x, y); v = c * lum[y, x] * t
-        o = a[y, x, :3] * (1 - mix) + v * mix
-        a[y, x, :3] = np.clip(o, 0, 255)
-    # borda da peça: um tom escuro onde a roupa encontra a pele, para ler como roupa
-    viz = ndimage.binary_dilation(corpo & ~area & ~escuro) & area
-    a[viz, :3] = (np.array(cor, float) * 0.38).astype(np.uint8)
+def sem_arco(a, j):
+    """fogo longe dos ossos e da cabeça é resto do arco desenhado pela IA: sai"""
+    al, fogo, corpo = mascaras(a); D = np.full(al.shape, 1e9)
+    for p, q in (("NECK", "RIGHT HIP"), ("RIGHT SHOULDER", "RIGHT ELBOW"), ("RIGHT ELBOW", "RIGHT ARM"), ("LEFT SHOULDER", "LEFT ELBOW"), ("LEFT ELBOW", "LEFT ARM"), ("RIGHT HIP", "RIGHT KNEE"), ("RIGHT KNEE", "RIGHT LEG"), ("LEFT HIP", "LEFT KNEE"), ("LEFT KNEE", "LEFT LEG")):
+        D = np.minimum(D, RC.seg(j[p], j[q])[0])
+    D = np.minimum(D, np.hypot(RC.X - j["NOSE"][0], RC.Y - j["NOSE"][1]) - 24)
+    m = fogo & (D > 6.5)
+    if m.sum() > 12: a = a.copy(); a[m] = 0
     return a
 
 
@@ -194,33 +168,46 @@ def pele(a, reino):
 def ys_grid(a): return np.arange(a.shape[0])[:, None] * np.ones((1, a.shape[1]), int)
 
 
+def grava(fs, nome):
+    W = Image.new("RGBA", (COLS * Q, (len(fs) + COLS - 1) // COLS * Q))
+    for k, f in enumerate(fs):
+        im = Image.fromarray(f.astype(np.uint8), "RGBA"); W.paste(im, ((k % COLS) * Q, (k // COLS) * Q), im)
+    W.save(SAIDA / f"{nome}.png", compress_level=6)
+
+
+def costura(t):
+    roupa, alf, quadros, peles = t; vs = [al.veste(roupa, k) for al, k in alf]; grava(vs, roupa)
+    for reino, ps in peles.items():
+        out = []
+        for v, nu, p in zip(vs, quadros, ps): v = v.copy(); m = (v == nu).all(-1); v[m] = p[m]; out.append(v)   # onde ficou corpo, entra a pele do reino
+        grava(out, f"{roupa}_{reino}")
+    return roupa
+
+
 def main():
     meta = {"q": Q, "cols": COLS, "anims": {}, "roupas": ["barro"] + list(ROUPAS), "chama": 1, "olho": [], "pe": 85}
-    quadros = []
+    quadros, alf = [], []
     for nome, pasta, ids in ANIMS:
         d = ANIM / pasta
         if not d.exists(): print("falta", nome); continue
         meta["anims"][nome] = [len(quadros), len(ids)]
-        ols = []
+        ols, js, ini = [], juntas(pasta, ids), len(quadros)
         for i in ids:
             a = np.array(Image.open(d / f"{i}.png").convert("RGBA"))
             a = limpa(a, nome in LIMPA or pasta in LIMPA)
+            if nome in LIMPA or pasta in LIMPA: a = sem_arco(a, js[len(quadros) - ini])
             quadros.append(a); ols.append(olho(a))
         meta["olho"] += [None] * len(ids) if nome == "rola" else suaviza(segue(quadros[-len(ids):], ols[0]))
+    # um alfaiate por animação (a capa precisa da sequência)
+    for nome, pasta, ids in ANIMS:
+        a0, n = meta["anims"][nome]; al = RC.Alfaiate(nome, quadros[a0:a0 + n], juntas(pasta, ids)); alf += [(al, k) for k in range(n)]
     print(len(quadros), "quadros")
-    linhas = (len(quadros) + COLS - 1) // COLS
-
-    def grava(fs, nome):
-        W = Image.new("RGBA", (COLS * Q, linhas * Q))
-        for k, f in enumerate(fs):
-            im = Image.fromarray(f.astype(np.uint8), "RGBA"); W.paste(im, ((k % COLS) * Q, (k // COLS) * Q), im)
-        W.save(SAIDA / f"{nome}.png", optimize=True)
     grava(quadros, "barro")
-    for reino in PELES: grava([pele(f, reino) for f in quadros], f"barro_{reino}")
-    for roupa in ROUPAS:
-        vs = [veste(f, roupa) for f in quadros]; grava(vs, roupa)
-        for reino in PELES: grava([pele(f, reino) for f in vs], f"{roupa}_{reino}")
-        print(roupa, "ok")
+    peles = {r: [pele(f, r) for f in quadros] for r in PELES}   # a pele muda, a roupa fica com a mesma cor em todo reino
+    for reino in PELES: grava(peles[reino], f"barro_{reino}")
+    so = [r for r in os.environ.get("SO", "").split(",") if r] or list(ROUPAS)   # SO=couro,prata refaz só essas
+    with multiprocessing.Pool(3) as p:
+        for r in p.imap_unordered(costura, [(r, alf, quadros, peles) for r in so]): print(r, "ok", flush=True)
     (SAIDA / "barro.js").write_text("window.BARRO=" + json.dumps(meta) + ";\n", encoding="utf-8")
     # prévia: um quadro de cada roupa
     pv = Image.new("RGBA", (Q * 11, Q), (60, 70, 60, 255))

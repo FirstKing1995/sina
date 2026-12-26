@@ -240,3 +240,16 @@ h3.ramo { margin: 12px 0 6px; font: 700 15px Cinzel, serif; color: var(--ouro); 
 /* termos e privacidade no canto do título */
 #titulo-pe { position: absolute !important; right: 14px; bottom: 6px; margin: 0; display: flex; gap: 14px; font-size: 13px; }
 #titulo-pe a { color: #c8c4b0; opacity: .8; text-underline-offset: 3px; padding: 6px 0; }
+
+/* ---------- controle (js/pad.js) ---------- */
+.foco { outline: 3px solid #ffcf6a !important; outline-offset: 2px; box-shadow: 0 0 0 6px #ff9a4030, 0 0 22px #ff9a4080 !important; filter: brightness(1.16); position: relative; z-index: 3; }
+.com-pad { cursor: none; } .com-pad button { cursor: none; }
+.xb { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #15110f; color: #efe6cc; font: 700 13px/1 system-ui, sans-serif; font-style: normal; box-shadow: inset 0 0 0 2px #8a7a5c; flex: none; }
+.xb-a { color: #7fdc5a; box-shadow: inset 0 0 0 2px #7fdc5a; } .xb-b { color: #ff6a5a; box-shadow: inset 0 0 0 2px #ff6a5a; } .xb-x { color: #6ab4ff; box-shadow: inset 0 0 0 2px #6ab4ff; } .xb-y { color: #ffd24a; box-shadow: inset 0 0 0 2px #ffd24a; }
+.xb-lb, .xb-rb, .xb-lt, .xb-rt { border-radius: 6px; }
+.pad-ajuda { position: fixed; left: 50%; bottom: calc(6px + var(--sab)); transform: translateX(-50%); z-index: 90; display: flex; gap: 16px; padding: 5px 14px; border-radius: 18px; background: #0a0607e6; box-shadow: 0 0 0 1px #4a3826; font: 600 15px 'Crimson Pro', serif; color: #dcd4be; white-space: nowrap; pointer-events: none; }
+.pad-ajuda span { display: inline-flex; align-items: center; gap: 6px; } .com-pad .painel { max-height: calc(100vh - 56px); margin-bottom: 38px; }
+.pad-mapa { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px 14px; margin: 4px 0 8px; } .pad-mapa span { display: flex; align-items: center; gap: 8px; color: #cfc9b4; }
+.pad-teclado { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #060304e8; }
+.pt-nome { min-width: 320px; padding: 8px 20px; text-align: center; font: 700 30px Cinzel, serif; color: #ffe2a0; border-bottom: 2px solid #8a6842; white-space: pre; } .pt-letras { display: grid; grid-template-columns: repeat(10, 46px); gap: 6px; }
+.pt-l { height: 44px; border-radius: 5px; background: #1c1412; box-shadow: inset 0 0 0 1px #4a3826; font-size: 20px; } .pt-pe { display: flex; gap: 12px; } .pt-pe button { padding: 10px 28px; border-radius: 5px; background: #2a1c16; box-shadow: inset 0 0 0 1px #8a6842; } .pt-pe .ir { background: #7a3a18; }
